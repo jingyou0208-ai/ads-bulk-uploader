@@ -12,10 +12,6 @@ class Settings(BaseSettings):
     # Per-account settings (optional). Format: act_111:PAGEID,act_222:PAGEID
     ACCOUNT_PAGES: str = ""         # usual Facebook Page per ad account (else: last Page picked, or the only Page)
     ACCOUNT_COUNTRIES: str = ""     # e.g. act_222:SG (others: MY)
-    GSHEET_WEBHOOK_URL: str = ""      # Google Apps Script web app that writes the daily spend sheet; empty = off
-    GSHEET_SECRET: str = ""           # shared key checked by that script
-    GSHEET_ACCOUNTS: str = ""      # e.g. act_111,act_222 (accounts in the daily spend sheet)
-    GSHEET_TIME: str = "00:10"        # daily upload time (container time zone)
     VERIFIED_ADVERTISER_ID: str = ""  # MY/SG beneficiary+payer; empty = copied from the account's newest ad set
     META_APP_ID: Optional[str] = None
     META_APP_SECRET: Optional[str] = None

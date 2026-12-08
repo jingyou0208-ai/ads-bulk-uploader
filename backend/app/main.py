@@ -42,34 +42,6 @@ app.include_router(bulk_upload.router, prefix="/api/bulk", tags=["bulk"])
 app.include_router(friday.router, prefix="/friday", tags=["friday"])
 
 
-@app.on_event("startup")
-async def _start_sheet_sync() -> None:
-    import asyncio
-    from app.services import sheet_sync
-    asyncio.create_task(sheet_sync.loop())
-
-
-@app.get("/api/sheet-sync/status")
-async def sheet_sync_status() -> dict:
-    import json as _json
-    from app.services import sheet_sync
-    raw = sheet_sync._redis.get(sheet_sync._STATUS_KEY)
-    return {"enabled": bool(settings.GSHEET_WEBHOOK_URL), "time": settings.GSHEET_TIME,
-            "last_done": sheet_sync._redis.get(sheet_sync._DONE_KEY), "last": _json.loads(raw) if raw else None}
-
-
-@app.post("/api/sheet-sync/run")
-async def sheet_sync_run() -> dict:
-    """Send yesterday + the day before now (for testing or a manual refresh)."""
-    import asyncio
-    from fastapi import HTTPException
-    from app.services import sheet_sync
-    try:
-        return await asyncio.to_thread(sheet_sync.run_once, True) or {"skipped": "another upload is running"}
-    except Exception as exc:
-        raise HTTPException(502, str(exc))
-
-
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}

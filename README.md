@@ -9,8 +9,6 @@ A small self-hosted web tool for Meta (Facebook / Instagram) ads, built with Fas
 | **Copy Library** `/copy-library` | Saved copies, headlines, message-template names, keyword groups and exclusion audiences per ad account. |
 | **FRIDAY** `/friday` | Performance dashboard: spend, cost per conversation, retarget vs. prospecting, today's active budget. Password protected. |
 
-Optional: a daily upload of yesterday's spend per account to a Google Sheet (through a Google Apps Script web app).
-
 ## Requirements
 
 - Docker (Docker Desktop on Mac or Windows, or any Linux server with Docker Compose)
@@ -35,7 +33,6 @@ Open http://localhost:8000/bulk-upload. The ad account list comes from your toke
 | `ACCOUNT_PAGES` | Usual Facebook Page per ad account, `act_111:PAGEID,...`. If empty, the last Page picked is remembered. |
 | `ACCOUNT_COUNTRIES` | Accounts not targeting Malaysia, e.g. `act_222:SG`. |
 | `VERIFIED_ADVERTISER_ID` | MY/SG verified beneficiary and payer. If empty, copied from the account's newest ad set. |
-| `GSHEET_WEBHOOK_URL`, `GSHEET_SECRET`, `GSHEET_ACCOUNTS` | Daily spend sheet (optional). |
 | `FRIDAY_USERNAME`, `FRIDAY_PASSWORD`, `FRIDAY_SECRET` | Dashboard login. |
 
 After changing `.env`, run `docker compose up -d` again. After changing code, add `--build`.
