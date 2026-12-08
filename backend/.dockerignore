@@ -1,0 +1,17 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+.env
+.env.*
+*.egg-info
+.eggs
+dist
+build
+.git
+.gitignore
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.log

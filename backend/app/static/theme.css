@@ -1,0 +1,117 @@
+/* Shared look for every page (graphite neutrals, one orange accent).
+   Loaded after each page's own <style>, so these values win.
+   Direction from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafafa; --card: #ffffff;
+  --surf: #ffffff; --surf-s: #ffffff; --surf-2: #f4f4f5; --raised: #f4f4f5;
+  --bdr-g: rgba(23,23,23,.08); --bdr: rgba(23,23,23,.08); --bdr-m: rgba(23,23,23,.14);
+  --t1: #171717; --t2: #525252; --t3: #737373;
+  --brand: #FB8404; --brand-dark: #E5760A; --brand-ink: #B45309;
+  --brand-light: #FFF4E6; --brand-soft: #FFF4E6; --brand-glow: transparent; --on-brand: #171717;
+  --green: #16a34a; --red: #dc2626; --purple: #7c6fc4;
+  --sh: 0 1px 2px rgba(0,0,0,.05); --sh-panel: 0 1px 2px rgba(0,0,0,.05);
+  --accent: #FB8404; --text: #171717; --muted: #525252; --border: rgba(23,23,23,.08);
+  --ease: cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141415; --card: #19191b;
+    --surf: #19191b; --surf-s: #19191b; --surf-2: #232325; --raised: #232325;
+    --bdr-g: rgba(237,237,237,.08); --bdr: rgba(237,237,237,.08); --bdr-m: rgba(237,237,237,.14);
+    --t1: #ededed; --t2: #a1a1a6; --t3: #85858b;
+    --brand-ink: #FDA94D; --brand-light: rgba(251,132,4,.12); --brand-soft: rgba(251,132,4,.12);
+    --green: #4cc38a; --red: #e5484d; --purple: #a99ce6;
+    --sh: none; --sh-panel: none;
+    --text: #ededed; --muted: #a1a1a6; --border: rgba(237,237,237,.08);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141415; --card: #19191b;
+  --surf: #19191b; --surf-s: #19191b; --surf-2: #232325; --raised: #232325;
+  --bdr-g: rgba(237,237,237,.08); --bdr: rgba(237,237,237,.08); --bdr-m: rgba(237,237,237,.14);
+  --t1: #ededed; --t2: #a1a1a6; --t3: #85858b;
+  --brand-ink: #FDA94D; --brand-light: rgba(251,132,4,.12); --brand-soft: rgba(251,132,4,.12);
+  --green: #4cc38a; --red: #e5484d; --purple: #a99ce6;
+  --sh: none; --sh-panel: none;
+  --text: #ededed; --muted: #a1a1a6; --border: rgba(237,237,237,.08);
+}
+
+/* Type: a family drawn for Chinese, real weights, Chinese line breaking */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  background: var(--bg) !important;
+  color: var(--t1);
+  line-height: 1.55;
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; letter-spacing: 0; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-weight: 700; }
+code, kbd, .mono, td.num, .num { font-variant-numeric: tabular-nums; }
+table { font-variant-numeric: tabular-nums; }
+
+/* No glass, no sheen layers, no glow anywhere */
+*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important; }
+
+/* Quiet focus ring for keyboard users */
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Text on the orange accent stays dark, so it reads (white on #FB8404 is under 3:1) */
+.btn-primary, .dest-btn.active { color: var(--on-brand) !important; }
+
+/* Shared top navigation (built by nav.js) */
+#app-nav {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  padding: 8px 24px; min-height: 48px; box-sizing: border-box; width: 100%;
+  background: var(--bg); border-bottom: 1px solid var(--bdr);
+  font: 500 13px/1.2 "PingFang SC", "Noto Sans SC", -apple-system, sans-serif;
+  position: relative; z-index: 50;
+}
+#app-nav a {
+  padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--t2);
+  transition: color .15s var(--ease), background-color .15s var(--ease);
+}
+#app-nav a:hover { color: var(--t1); background: var(--surf-2); }
+#app-nav a[aria-current="page"] { color: var(--t1); background: var(--surf-2); box-shadow: inset 0 0 0 1px var(--bdr); }
+#app-nav .acct {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 8px; border: 1px solid var(--bdr);
+  color: var(--t2); font-weight: 400; white-space: nowrap;
+}
+#app-nav .acct b { color: var(--t1); font-weight: 500; }
+#app-nav .acct i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+#app-nav .acct[hidden] { display: none; }
+
+/* Buttons read apart by color (user, 2026-12-06): primary orange, secondary raised grey,
+   edit blue, danger red, positive green. Tints, not glows. */
+:root { --blue: #2563eb; --blue-bg: rgba(37,99,235,.10); --blue-bd: rgba(37,99,235,.35);
+        --red-bg: rgba(220,38,38,.08); --red-bd: rgba(220,38,38,.35);
+        --green-bg: rgba(22,163,74,.10); --green-bd: rgba(22,163,74,.35); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+        --blue: #6ea8ff; --blue-bg: rgba(110,168,255,.14); --blue-bd: rgba(110,168,255,.40);
+        --red-bg: rgba(229,72,77,.14); --red-bd: rgba(229,72,77,.45);
+        --green-bg: rgba(76,195,138,.14); --green-bd: rgba(76,195,138,.45); } }
+
+.btn2, .btn-ghost, .btn-secondary,
+.btn:not(.btn-primary):not(.btn-danger):not(.btn-edit):not(.cx) {
+  background-color: var(--surf-2); border: 1px solid var(--bdr-m); color: var(--t1);
+}
+.btn2:hover:not(:disabled), .btn-ghost:hover:not(:disabled),
+.btn:not(.btn-primary):not(.btn-danger):not(.btn-edit):not(.cx):hover:not(:disabled) { border-color: var(--t3); }
+
+.btn-edit { background: var(--blue-bg) !important; border: 1px solid var(--blue-bd) !important; color: var(--blue) !important; }
+.btn-edit:hover:not(:disabled) { border-color: var(--blue) !important; }
+
+.btn-danger, .hdr-btn.danger, .na-btn.off, .na-btn.pause {
+  background: var(--red-bg) !important; border: 1px solid var(--red-bd) !important; color: var(--red) !important;
+}
+.btn-danger:hover:not(:disabled), .hdr-btn.danger:hover { border-color: var(--red) !important; }
+
+.btn-ok { background: var(--green-bg) !important; border: 1px solid var(--green-bd) !important; color: var(--green) !important; }
+.na-btn.scale { background: var(--green-bg) !important; border-color: var(--green-bd) !important; color: var(--green) !important; }

@@ -1,0 +1,3165 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulk Ad Upload — Meta Ads</title>
+  <style>
+  /* ── Design tokens ── */
+  :root {--brand:       #FB8404; --brand-dark:  #E96800; --brand-light: #FFF1E3; --brand-glow:  rgba(251,132,4,0.22); --bg:       #fafafa; --surf:     rgba(255,252,247,0.72); --surf-s:   rgba(255,253,249,0.92); --bdr-g:    rgba(255,255,255,0.90); --bdr:      rgba(0,0,0,0.16); --bdr-m:    rgba(0,0,0,0.26); --t1: #171717; --t2: #525252; --t3: #737373; --green: #16a34a; --red:   #dc2626; --sh-panel: 0 24px 64px rgba(0,0,0,.10),0 4px 18px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.95);  
+
+    /* Legacy aliases used in JS string templates */
+    --accent: #FB8404; --text:   #171717; --muted:  #525252; --border: rgba(0,0,0,0.11);}
+
+  @media (prefers-color-scheme: dark) {
+    :root {--bg:     #141415; --surf:   rgba(32,27,22,0.86); --surf-s: rgba(40,34,28,0.97); --bdr-g:  rgba(255,255,255,0.09); --bdr:    rgba(255,255,255,0.16); --bdr-m:  rgba(255,255,255,0.26); --t1: #ededed; --t2: #a1a1a6; --t3: #85858b; --sh-panel: 0 24px 64px rgba(0,0,0,.40),0 4px 18px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.07); --text: #ededed; --muted: #a1a1a6; --border: rgba(255,255,255,0.10);}
+  }
+  :root[data-theme="dark"] {--bg:     #141415; --surf:   rgba(32,27,22,0.86); --surf-s: rgba(40,34,28,0.97); --bdr-g:  rgba(255,255,255,0.09); --bdr:    rgba(255,255,255,0.16); --bdr-m:  rgba(255,255,255,0.26); --t1: #ededed; --t2: #a1a1a6; --t3: #85858b; --sh-panel: 0 24px 64px rgba(0,0,0,.40),0 4px 18px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.07); --text: #ededed; --muted: #a1a1a6; --border: rgba(255,255,255,0.10);}
+  :root[data-theme="light"] {--bg:#fafafa; --surf:rgba(255,252,247,0.72); --surf-s:rgba(255,253,249,0.92); --bdr-g:rgba(255,255,255,0.90); --bdr:rgba(0,0,0,0.16); --bdr-m:rgba(0,0,0,0.26); --t1:#171717; --t2:#525252; --t3:#737373; --sh-panel:0 24px 64px rgba(0,0,0,.10),0 4px 18px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.95); --text:#171717; --muted:#525252; --border:rgba(0,0,0,0.11);}
+
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;  animation-duration:1ms!important;}}
+
+  *,*::before,*::after{box-sizing:border-box;  margin:0;  padding:0;}
+
+  body {
+    background:var(--bg);  
+    color: var(--t1);  
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, 'Helvetica Neue', sans-serif;  
+    font-size: 15px;  
+    line-height: 1.55;  
+    min-height: 100vh;  
+    -webkit-font-smoothing: antialiased;  
+    padding-bottom: 94px;}
+  @media (prefers-color-scheme:dark){
+    body {
+      background:var(--bg);}
+  }
+  :root[data-theme="dark"] body, :root[data-theme="dark"] body {
+    background:var(--bg);}
+
+  /* ── Glass base ── */
+  .glass {
+    background: var(--surf);  
+    border: 1px solid var(--bdr-g);  
+    box-shadow: var(--sh-panel);  
+    position: relative;}
+  .glass::before {
+    content: '';  
+    position: absolute;  
+    top: 0;   left: 8%;   right: 8%;  
+    height: 1px;  
+    background:none;  
+    pointer-events: none;  
+    border-radius: 99px;}
+  @supports not (backdrop-filter:blur(1px)){.glass{background:var(--surf-s);}}
+
+  /* ── Header ── */
+  header {
+    position: sticky;   top: 0;   z-index: 200;  
+    height: 56px;   padding: 0 28px;  
+    display: flex;   align-items: center;   gap: 13px;  
+    background: rgba(253,248,241,0.82);  
+    border-bottom: 1px solid rgba(220,170,80,0.18);  
+    box-shadow: 0 1px 0 rgba(180,120,20,.06), 0 4px 24px rgba(0,0,0,.06);}
+  @media(prefers-color-scheme:dark){header{background:rgba(24,20,16,.88);  border-bottom-color:rgba(255,180,60,.09);}}
+  :root[data-theme="dark"] header{background:rgba(24,20,16,.88);  border-bottom-color:rgba(255,180,60,.09);}
+  :root[data-theme="light"] header{background:rgba(253,248,241,.82);  border-bottom-color:rgba(220,170,80,.18);}
+
+  .back-btn {
+    display: inline-flex;   align-items: center;   gap: 5px;  
+    font-size: 12px;   font-weight: 500;  
+    color: var(--t2);  
+    position: relative;   overflow: hidden;  
+    background: rgba(255,255,255,0.28);  
+    border: 1px solid var(--bdr-m);  
+    border-bottom-color: rgba(0,0,0,0.06);  
+    box-shadow: 0 1px 0 rgba(255,255,255,0.72) inset, 0 4px 14px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.05);  
+    border-radius: 10px;  
+    padding: 6px 13px;  
+    text-decoration: none;  
+    cursor: pointer;  
+    transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1), background 0.15s, box-shadow 0.15s, color 0.15s;  
+    flex-shrink: 0;}
+  .back-btn::after {
+    content: '';   position: absolute;   inset: 0;   border-radius: inherit;  
+    background:none;  
+    pointer-events: none;}
+  .back-btn:hover:not(:active){color:var(--t1);  background:var(--surf-2);}
+  .back-btn:active{transform:scale(0.91);  transition:transform 0.08s cubic-bezier(0.4,0,0.6,1);  background:rgba(255,255,255,.18);}
+
+  .hdr-mark {
+    width: 28px;   height: 28px;  
+    background: var(--brand);  
+    border-radius: 7px;  
+    display: flex;   align-items: center;   justify-content: center;  
+    font-size: 13px;  box-shadow:none;  
+    flex-shrink: 0;}
+
+  header h1 {
+    font-size: 15px;   font-weight: 700;  
+    color: var(--t1);   letter-spacing:0;  
+    white-space: nowrap;}
+  header h1 span{color:var(--t2);font-weight:400;}
+
+  .hdr-sep{flex:1;}
+
+  #header-account {
+    font-size:12px;   font-weight: 500;  
+    color: var(--t2);  
+    position: relative;   overflow: hidden;  
+    background: var(--surf-2);  
+    border: 1px solid var(--bdr-m);  
+    border-bottom-color: rgba(0,0,0,0.05);  
+    box-shadow: 0 1px 0 rgba(255,255,255,0.68) inset, 0 2px 8px rgba(0,0,0,0.05);  
+    border-radius: 10px;  
+    padding: 5px 12px;  
+    max-width: 230px;  
+    text-overflow: ellipsis;   white-space: nowrap;  
+    flex-shrink: 0;}
+  #header-account::after {
+    content: '';   position: absolute;   top: 0;   left: 0;   right: 0;  
+    height: 50%;  
+    background:none;  
+    pointer-events: none;}
+
+  /* ── Main layout ── */
+  main {
+    max-width: 1060px;  
+    margin: 0 auto;  
+    padding: 22px 20px;  
+    display: flex;   flex-direction: column;   gap: 14px;  
+    position: relative;   z-index: 1;}
+
+  .card { border-radius: 22px;   padding: 26px 28px;   overflow: hidden;}
+
+  /* ── Section heading ── */
+  .sec-head { display: flex;   align-items: flex-start;   gap: 12px;   margin-bottom: 20px;}
+
+  .step-badge {
+    width: 25px;   height: 25px;  
+    background: var(--brand);   color:var(--on-brand);  
+    border-radius: 7px;  
+    display: flex;   align-items: center;   justify-content: center;  
+    font-size:12px;   font-weight: 700;  
+    flex-shrink: 0;  box-shadow:none;}
+  .sec-title { font-size: 15px;   font-weight: 700;   color: var(--t1);   letter-spacing:0;   line-height: 1.2;}
+  .sec-sub   { font-size:12px;   color: var(--t3);   margin-top: 2px;}
+
+  /* ── Labels ── */
+  label.field-label {
+    display: block;  
+    font-size:12px;   font-weight: 700;  
+    color: var(--t2);   letter-spacing:0;  
+    text-transform:none;  
+    margin-bottom: 6px;}
+
+  /* ── Inputs ── */
+  input[type=text],
+  input[type=number] {
+    background: var(--surf-s);  
+    border: 1px solid var(--bdr-m);  
+    border-radius: 10px;  
+    color: var(--t1);   font-family: inherit;   font-size: 13px;  
+    padding: 10px 12px;  
+    width: 100%;   height: 43px;  
+    transition: border-color .15s, box-shadow .15s;  
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.04);}
+  input[type=text]:focus,
+  input[type=number]:focus {
+    outline: none;  
+    border-color: var(--brand);  box-shadow:none;}
+
+  select {
+    appearance: none;   -webkit-appearance: none;  
+    background:none;  
+    border: 1px solid var(--bdr-m);   border-radius: 10px;  
+    color: var(--t1);   font-family: inherit;   font-size: 13px;  
+    padding: 10px 34px 10px 12px;  
+    width: 100%;   height: 43px;   cursor: pointer;  
+    transition: border-color .15s, box-shadow .15s;  
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.04);}
+  select:focus{outline:none;  border-color:var(--brand);  box-shadow:none;}
+
+  textarea {
+    background: var(--surf-s);  
+    border: 1px solid var(--bdr-m);   border-radius: 10px;  
+    color: var(--t1);   font-family: inherit;   font-size: 13px;  
+    padding: 10px 12px;   width: 100%;  
+    resize: vertical;   min-height: 100px;  
+    transition: border-color .15s, box-shadow .15s;}
+  textarea:focus{outline:none;  border-color:var(--brand);  box-shadow:none;}
+
+  .input-prefix {
+    display: flex;   align-items: stretch;  
+    background: var(--surf-s);  
+    border: 1px solid var(--bdr-m);   border-radius: 10px;  
+    overflow: hidden;   height: 43px;  
+    transition: border-color .15s, box-shadow .15s;  
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.04);}
+  .input-prefix:focus-within{border-color:var(--brand);  box-shadow:none;}
+  .input-prefix span {
+    padding: 0 11px;  
+    display: flex;   align-items: center;  
+    font-size: 12px;   font-weight: 600;   color: var(--t2);  
+    border-right: 1px solid var(--bdr);  
+    background: rgba(120,120,120,.05);  
+    white-space: nowrap;}
+  .input-prefix input {
+    border: none !important;   background: transparent !important;  
+    box-shadow: none !important;   border-radius: 0 !important;  
+    flex: 1;   width: auto;   height: 100%;   padding: 0 11px;}
+  .input-prefix input:focus{outline:none!important;  box-shadow:none!important;}
+
+  .row2{display:grid;  grid-template-columns:1fr 185px;  gap:14px;}
+
+  .field-grp{margin-bottom:16px;}
+  .field-grp:last-child{margin-bottom:0;}
+
+  /* ── Destination segmented control ── */
+  .dest-group {
+    display: flex;  
+    background: rgba(255,255,255,0.10);  
+    border: 1.5px solid var(--bdr-m);  
+    border-bottom-color: var(--bdr-m);  
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,0.90),
+      inset 0 -10px 18px rgba(255,255,255,0.22),
+      0 4px 20px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.06);  
+    border-radius: 14px;  
+    padding: 3px;   gap: 2px;}
+  .dest-btn {
+    flex: 1;  
+    position: relative;   overflow: hidden;  
+    background: transparent;  
+    border: 1.5px solid transparent;   border-radius: 10px;  
+    padding: 7px 8px;   cursor: pointer;  
+    font-family: inherit;   font-size:12px;   font-weight: 600;  
+    color: var(--t2);  
+    display: flex;   flex-direction: column;   align-items: center;   gap: 3px;  
+    min-height: 48px;   justify-content: center;  
+    transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1), background 0.18s, border-color 0.18s, box-shadow 0.18s, color 0.18s;}
+  /* Cursor-tracking specular — moves left/right with mouse via JS --lx/--ly */
+  .dest-btn::before {
+    content: '';   position: absolute;   inset: 0;  
+    border-radius: inherit;  
+    background:none;  
+    pointer-events: none;   opacity: 0;  
+    transition: opacity 0.22s;}
+  /* Bottom fixed light pool */
+  .dest-btn::after {
+    content: '';   position: absolute;   bottom: 0;   left: 10%;   right: 10%;  
+    height: 44%;   border-radius: 50%;  
+    background:none;  
+    pointer-events: none;   opacity: 0;  
+    transition: opacity 0.22s;}
+  .dest-btn:hover:not(.active) {
+    background: rgba(255,255,255,0.16);  
+    border-color: var(--bdr-m);  
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,0.90),
+      inset 0 -10px 18px rgba(255,255,255,0.30),
+      0 4px 16px rgba(0,0,0,0.08);  
+    color: var(--t1);}
+  .dest-btn:hover::before { opacity: 1;}
+  .dest-btn:hover::after  { opacity: 1;}
+  .dest-btn.active {
+    background: rgba(255,255,255,0.20);  
+    color: var(--brand);  
+    border-color: var(--bdr-m);  
+    border-bottom-color: rgba(255,180,60,0.18);  box-shadow:none;}
+  .dest-btn.active::before { opacity: 0.85;}
+  .dest-btn.active::after  { opacity: 1;}
+  .dest-btn:active:not(.active){transform:scale(0.91);  transition:transform 0.09s ease;}
+  .dest-btn.active:active{transform:scale(0.94);  transition:transform 0.09s ease;}
+  .dest-icon{font-size:15px;  line-height:1;}
+
+  /* Compact variant for ad-type / template rows */
+  #ad-type-row .dest-btn,
+  #msg-template-row .dest-btn {
+    min-height:38px;   flex-direction:row;   gap:6px;   font-size:12px;}
+
+  /* ── Same-for-all toggle — Liquid Glass ── */
+  .same-toggle-strip {
+    display: flex;   align-items: center;   gap: 12px;  
+    padding: 12px 16px;  
+    position: relative;   overflow: hidden;  
+    background: rgba(255,255,255,0.14);  
+    border: 1.5px solid var(--bdr-m);  
+    border-bottom-color: rgba(0,0,0,0.05);  
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,0.88),
+      inset 0 -10px 18px rgba(255,255,255,0.24),
+      0 4px 16px rgba(0,0,0,0.06);  
+    border-radius: 14px;  
+    cursor: pointer;   user-select: none;  
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), background 0.18s, border-color 0.18s, box-shadow 0.18s;}
+  /* Cursor-tracking specular */
+  .same-toggle-strip::before {
+    content: '';   position: absolute;   inset: 0;   border-radius: inherit;  
+    background:none;  
+    pointer-events: none;   opacity: 0;   transition: opacity 0.22s;}
+  /* Bottom light pool */
+  .same-toggle-strip::after {
+    content: '';   position: absolute;   bottom: 0;   left: 15%;   right: 15%;  
+    height: 40%;   border-radius: 50%;  
+    background:none;  
+    pointer-events: none;   opacity: 0;   transition: opacity 0.22s;}
+  .same-toggle-strip:hover {}
+  .same-toggle-strip:hover::before,
+  .same-toggle-strip:hover::after { opacity: 1;}
+  .same-toggle-strip.on {
+    background: rgba(255,255,255,0.18);  
+    border-color: rgba(255,200,80,0.55);  box-shadow:none;}
+  @media(prefers-color-scheme:dark){.same-toggle-strip.on{background:rgba(251,132,4,0.14);  border-color:rgba(251,132,4,0.40);}}
+  :root[data-theme="dark"] .same-toggle-strip.on{background:rgba(251,132,4,0.14);  border-color:rgba(251,132,4,0.40);}
+
+  /* Glass toggle pill */
+  .toggle-pill {
+    width: 40px;   height: 22px;  
+    position: relative;   flex-shrink: 0;  
+    background: rgba(255,255,255,0.22);  
+    border: 1.5px solid var(--bdr-m);  
+    border-bottom-color: rgba(0,0,0,0.08);  
+    border-radius: 99px;  box-shadow:none;  
+    transition: background 0.24s, border-color 0.24s, box-shadow 0.24s;}
+  .same-toggle-strip.on .toggle-pill {
+    background: rgba(255,155,30,0.80);  
+    border-color: var(--bdr-m);  box-shadow:none;}
+  .toggle-pill::after {
+    content: '';   position: absolute;  
+    top: 2px;   left: 2px;  
+    width: 14px;   height: 14px;  background:var(--surf-s);  
+    border-radius: 50%;  
+    box-shadow: 0 1px 4px rgba(0,0,0,0.20), 0 0.5px 0 rgba(255,255,255,0.90) inset;  
+    transition: transform 0.28s cubic-bezier(0.34,1.56,0.64,1);}
+  .same-toggle-strip.on .toggle-pill::after { transform: translateX(18px);}
+  .toggle-label{font-size:13px;  font-weight:600;  color:var(--t1);}
+  .toggle-sub{font-size:12px;  color:var(--t3);  margin-top:1px;}
+
+  /* ── Drop zone ── */
+  #drop-zone {
+    border: 2px dashed rgba(251,132,4,.28);  
+    border-radius: 14px;   padding: 38px 20px;  
+    text-align: center;   color: var(--t2);   cursor: pointer;  transition:color .20s ease-out, background-color .20s ease-out, border-color .20s ease-out, opacity .20s ease-out, transform .20s ease-out;  
+    background: rgba(251,132,4,.02);}
+  #drop-zone:hover{border-color:rgba(251,132,4,.52);  background:rgba(251,132,4,.04);  transform:translateY(-1px);  box-shadow:none;}
+  #drop-zone.dragover{border-color:var(--brand);  background:rgba(251,132,4,.07);  transform:translateY(-2px);  box-shadow:none;}
+  #drop-zone input{display:none;}
+  .dz-icon{font-size:26px;  margin-bottom:9px;  opacity:.65;}
+  .dz-title{font-size:14px;  font-weight:600;  color:var(--t1);  margin-bottom:4px;}
+  .dz-sub{font-size:12px;  color:var(--t3);}
+
+  /* ── Asset rows ── */
+  #img-grid{display:flex;  flex-direction:column;  gap:8px;  margin-top:14px;}
+
+  .img-card {
+    background: var(--surf-s);  
+    border: 1px solid var(--bdr);   border-radius: 14px;  
+    display: flex;   flex-direction: column;  
+    overflow: hidden;  
+    transition: box-shadow .18s, border-color .18s;}
+  .img-card:hover{border-color:rgba(251,132,4,.22);  box-shadow:0 3px 14px rgba(20,20,20,.07);}
+  .img-card.uploading{opacity:.5;  pointer-events:none;}
+
+  /* Top row: thumb + meta */
+  .card-row{display:flex;  flex-direction:row;  align-items:stretch;}
+
+  .card-thumb {
+    width: 84px;   flex-shrink: 0;  
+    position: relative;  
+    background: rgba(120,120,120,.08);  
+    border-right: 1px solid var(--bdr);  
+    overflow: hidden;}
+  .card-thumb img,
+  .card-thumb video {
+    width: 84px;   height: 84px;  
+    object-fit: cover;   display: block;}
+  /* Override dark bg from JS inline styles on img/video */
+  .img-card img{background:rgba(120,120,120,.08)!important;}
+  .img-card video{background:rgba(120,120,120,.08)!important;}
+
+  .media-badge {
+    position: absolute;   bottom: 4px;   left: 4px;  
+    background: var(--brand);   color:var(--on-brand);  
+    font-size:12px;   font-weight: 700;  
+    padding: 2px 5px;   border-radius: 4px;   letter-spacing:0;}
+
+  .remove {
+    position: absolute;   top: 4px;   right: 4px;  
+    background: rgba(220,38,38,0.72);  
+    color: #fff;  
+    border: 1px solid rgba(255,120,120,0.38);  
+    border-bottom-color: rgba(100,0,0,0.18);  
+    border-radius: 6px;  
+    width: 20px;   height: 20px;  
+    cursor: pointer;   font-size:12px;  
+    display: flex;   align-items: center;   justify-content: center;  
+    box-shadow: 0 1px 0 rgba(255,255,255,0.30) inset, 0 3px 8px rgba(180,0,0,0.22);  
+    transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1), background 0.13s, box-shadow 0.13s;  
+    z-index: 2;   overflow: hidden;}
+  .remove::after {
+    content: '';   position: absolute;   top: 0;   left: 0;   right: 0;  
+    height: 50%;   background:none;  
+    pointer-events: none;}
+  .remove:hover{background:rgba(220,38,38,0.90);  box-shadow:0 1px 0 rgba(255,255,255,0.30) inset,0 4px 12px rgba(180,0,0,0.32);}
+  .remove:active{transform:scale(0.88);  transition:transform 0.07s ease;}
+
+  .card-meta-col {
+    flex: 1;   padding: 10px 13px;  
+    display: flex;   flex-direction: column;  
+    justify-content: center;   gap: 3px;   min-width: 0;}
+  .card-fname{font-size:12px;  color:var(--t3);  overflow:hidden;  text-overflow:ellipsis;  white-space:nowrap;}
+
+  /* Title input — override JS inline styles */
+  .img-title-input {
+    background: transparent !important;  
+    border: 1px solid transparent !important;  
+    border-radius: 6px !important;  
+    color: var(--t1) !important;  
+    font-family: inherit !important;  
+    font-size: 12px !important;  
+    font-weight: 600 !important;  
+    padding: 3px 6px !important;  
+    width: 100% !important;  
+    height: auto !important;  
+    box-shadow: none !important;  
+    transition: border-color .13s, background .13s !important;}
+  .img-title-input::placeholder{color:var(--t3)!important;}
+  .img-title-input:focus{
+    outline:none!important;  
+    background:var(--surf)!important;  
+    border-color:rgba(251,132,4,.30)!important;  box-shadow:none !important;}
+  .unassigned-tag{font-size:12px;  font-weight:600;  color:var(--t3);  border:1px solid var(--bdr-m, rgba(255,255,255,.2));  border-radius:999px;  padding:0 6px;  margin-left:4px;}
+  .name-modal-acct{font-size:12px;  color:var(--t3);  margin:-4px 0 10px;}
+  .camp-preview{font-size:12px;  color:var(--t3);  overflow:hidden;  text-overflow:ellipsis;  white-space:pre;  padding:0 6px;  line-height:1.4;}
+
+  /* Per-card panel — MUST stay direct child of .img-card for JS replaceChild */
+  .ind-panel {
+    display: flex;   flex-direction: row;  
+    border-top: 1px solid var(--bdr);}
+
+  .ind-copy-col {
+    flex: 1;   padding: 9px 13px;  
+    border-right: 1px solid var(--bdr);  
+    min-width: 0;   display: flex;   flex-direction: column;   gap: 4px;}
+  .ind-kw-col {
+    flex: 1.3;   padding: 9px 13px;  
+    min-width: 0;   display: flex;   flex-direction: column;   gap: 4px;}
+
+  .ind-section-label {
+    font-size:12px;   font-weight: 700;  
+    color: var(--brand);   letter-spacing:0;  
+    text-transform:none;  
+    display: flex;   align-items: center;   justify-content: space-between;  
+    flex-shrink: 0;}
+
+  /* Override JS-injected dark inline styles on selects/textareas */
+  .ind-copy-sel, .ind-add-sel {
+    appearance: none !important;  
+    -webkit-appearance: none !important;  
+    background:none !important;  
+    border: 1px solid var(--bdr-m) !important;  
+    border-radius: 7px !important;  
+    color: var(--t1) !important;  
+    font-family: inherit !important;  
+    font-size:12px !important;  
+    padding: 5px 20px 5px 7px !important;  
+    width: 100% !important;  
+    height: auto !important;  
+    box-shadow: none !important;  
+    cursor: pointer;  
+    transition: border-color .13s !important;}
+  .ind-copy-sel:focus,.ind-add-sel:focus{outline:none!important;  border-color:var(--brand)!important;  box-shadow:none !important;}
+
+  .ind-copy-ta {
+    background: var(--surf-s) !important;  
+    border: 1px solid var(--bdr-m) !important;  
+    border-radius: 7px !important;  
+    color: var(--t1) !important;  
+    font-family: inherit !important;  
+    font-size:12px !important;  
+    padding: 5px 7px !important;  
+    width: 100% !important;  
+    height: auto !important;  
+    box-shadow: none !important;  
+    resize: vertical;  
+    min-height: 56px !important;  
+    margin-top: 4px;  
+    display: none;}
+  .ind-copy-ta:focus{outline:none!important;  border-color:var(--brand)!important;  box-shadow:none !important;}
+
+  /* Keyword chips */
+  .ind-kw-list{display:flex!important;  flex-wrap:wrap;  gap:4px;  max-height:72px;  overflow-y:auto;  flex:1;}
+
+  .ind-kw-row{position:relative;}
+  .ind-kw-cb{position:absolute;  opacity:0;  width:0;  height:0;  pointer-events:none;}
+
+  .ind-kw-row label {
+    display: inline-flex;   align-items: center;  
+    font-size:12px !important;   font-weight: 500;  
+    padding: 3px 10px;   border-radius: 99px;  
+    position: relative;   overflow: hidden;  
+    background: var(--surf-2);  
+    border: 1px solid var(--bdr-m);  
+    border-bottom-color: rgba(0,0,0,0.05);  
+    box-shadow: 0 1px 0 rgba(255,255,255,0.65) inset, 0 2px 6px rgba(0,0,0,0.05);  
+    color: var(--t2) !important;  
+    cursor: pointer;  
+    transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1), background 0.14s, border-color 0.14s, box-shadow 0.14s, color 0.14s;  
+    white-space: nowrap;   user-select: none;}
+  .ind-kw-row label::after {
+    content: '';   position: absolute;   top: 0;   left: 0;   right: 0;  
+    height: 50%;   border-radius: inherit;  
+    background:none;  
+    pointer-events: none;}
+  .ind-kw-row label:hover { background: var(--surf-2);}
+  .ind-kw-row label:active { transform: scale(0.90);   transition: transform 0.07s ease;}
+  .ind-kw-row:has(.ind-kw-cb:checked) label {
+    background: rgba(255,165,40,0.22);  
+    border-color: rgba(251,132,4,0.42);  
+    border-bottom-color: rgba(180,80,0,0.12);  box-shadow:none;  
+    color: var(--brand-dark) !important;  
+    font-weight: 600;}
+  @media(prefers-color-scheme:dark){.ind-kw-row:has(.ind-kw-cb:checked) label{background:rgba(251,132,4,0.18);  color:#FB8404!important;  border-color:rgba(251,132,4,0.38);}}
+  :root[data-theme="dark"] .ind-kw-row:has(.ind-kw-cb:checked) label{background:rgba(251,132,4,0.18);  color:#FB8404!important;  border-color:rgba(251,132,4,0.38);}
+
+  .ind-status{font-size:12px;  padding:2px 7px;  border-radius:5px;  display:inline-block;  flex-shrink:0;}
+  .ind-status.missing{background:rgba(220,38,38,.10);  color:var(--red);}
+  .ind-status.ok{background:rgba(22,163,74,.10);  color:var(--green);}
+
+  /* Per-card copy & keywords: same scale as the shared Copy / Keyword cards */
+  .ind-copy-col, .ind-kw-col { padding: 14px 18px;   gap: 8px;}
+  .ind-section-label { font-size:12px;}
+  .ind-copy-sel, .ind-add-sel { font-size: 13px !important;   padding: 10px 30px 10px 12px !important;   border-radius: 10px !important;   background-position: right 12px center !important;}
+  .ind-copy-ta { font-size: 13px !important;   line-height: 1.55;   padding: 10px 12px !important;   border-radius: 10px !important;   min-height: 96px !important;}
+  .ind-kw-list { max-height: none;   overflow: visible;   gap: 8px;   padding: 2px 0;}
+  .ind-kw-row label { font-size: 13px !important;   padding: 7px 14px;}
+  .ind-status { font-size: 12px;   padding: 5px 10px;   border-radius: 7px;}
+  .save-row { display: flex;   align-items: center;   flex-wrap: wrap;   gap: 8px;   margin-top: 8px;}
+  .btn-sm { padding: 7px 13px !important;   font-size: 12px !important;}
+  .save-note { font-size: 12px;   color: var(--green);}
+  .copy-name { font-size: 13px;   font-weight: 700;   color: var(--t1);   margin-bottom: 3px;}
+  .name-modal-ov { position: fixed;   inset: 0;   z-index: 9999;   display: flex;   align-items: center;   justify-content: center;   background: rgba(0,0,0,.55);}
+  .name-modal { width: min(420px, 92vw);   padding: 20px;   border-radius: 14px;   background: var(--bg);   border: 1px solid var(--bdr-m);   box-shadow: var(--sh-panel);}
+  .name-modal-title { font-size: 15px;   font-weight: 700;   color: var(--t1);   margin-bottom: 12px;}
+  .name-modal-btns { display: flex;   justify-content: flex-end;   gap: 8px;   margin-top: 14px;}
+  .name-modal-save { border-color: var(--brand) !important;   color: var(--brand) !important;}
+  .save-row .btn + .btn { color: var(--brand-dark) !important;   border-color: rgba(251,132,4,.45) !important;}
+  @media(prefers-color-scheme:dark){.save-row .btn,.name-modal .btn{background:rgba(255,255,255,.07)!important;  color:var(--t1)!important;  border:1px solid rgba(255,255,255,.20)!important;  box-shadow:none!important;}.save-row .btn+.btn,.name-modal .name-modal-save{color:#FB8404!important;  border-color:rgba(251,132,4,.50)!important;  background:rgba(251,132,4,.10)!important;}}
+  :root[data-theme="dark"] .save-row .btn,:root[data-theme="dark"] .name-modal .btn{background:rgba(255,255,255,.07)!important;  color:var(--t1)!important;  border:1px solid rgba(255,255,255,.20)!important;  box-shadow:none!important;}:root[data-theme="dark"] .save-row .btn+.btn,:root[data-theme="dark"] .name-modal .name-modal-save{color:#FB8404!important;  border-color:rgba(251,132,4,.50)!important;  background:rgba(251,132,4,.10)!important;}
+  .tpl-card .tpl-name { font-size: 14px;   font-weight: 600;   line-height: 1.4;}
+  .tpl-card .tpl-fallback { color: var(--t2);   font-weight: 500;}
+  .ind-headline { background: var(--surf-s) !important;   border: 1px solid var(--bdr-m) !important;   border-radius: 10px !important;   color: var(--t1) !important;   font-family: inherit !important;   font-size: 13px !important;   padding: 10px 12px !important;   width: 100% !important;   box-shadow: none !important;}
+  .ind-headline:focus { outline: none !important;   border-color: var(--brand) !important;  box-shadow:none !important;}
+  /* Dark mode: readable unselected chips */
+  @media(prefers-color-scheme:dark){.ind-kw-row label{background:rgba(255,255,255,.06);  border-color:rgba(255,255,255,.16);  border-bottom-color:rgba(255,255,255,.10);  box-shadow:none;  color:var(--t1)!important;}.ind-kw-row label::after{background:none;}.ind-kw-row label:hover{background:rgba(255,255,255,.12);}}
+  :root[data-theme="dark"] .ind-kw-row label{background:rgba(255,255,255,.06);  border-color:rgba(255,255,255,.16);  border-bottom-color:rgba(255,255,255,.10);  box-shadow:none;  color:var(--t1)!important;}:root[data-theme="dark"] .ind-kw-row label::after{background:none;}:root[data-theme="dark"] .ind-kw-row label:hover{background:rgba(255,255,255,.12);}
+
+  /* ── Buttons ── */
+  .btn{
+    position: relative;   overflow: hidden;  
+    border: none;   border-radius: 10px;  
+    padding: 8px 15px;   font-size: 12px;   font-weight: 600;  
+    font-family: inherit;   cursor: pointer;  
+    transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1), background 0.15s, box-shadow 0.15s, color 0.15s;}
+  .btn::after {
+    content: '';   position: absolute;   top: 0;   left: 0;   right: 0;  
+    height: 50%;   border-radius: inherit;  
+    background:none;  
+    pointer-events: none;}
+  .btn:disabled{opacity:.35;  cursor:default;}
+  .btn:active:not(:disabled){transform:scale(0.91);  transition:transform 0.08s cubic-bezier(0.4,0,0.6,1);}
+
+  .btn-ghost{
+    background: rgba(255,255,255,0.26);  
+    border: 1px solid var(--bdr-m);  
+    border-bottom-color: rgba(0,0,0,0.06);  
+    box-shadow: 0 1px 0 rgba(255,255,255,0.70) inset, 0 3px 10px rgba(0,0,0,0.06);  
+    color: var(--t2);}
+  .btn-ghost:hover:not(:disabled){
+    background: var(--surf-2);  
+    color: var(--t1);  
+    box-shadow: 0 1px 0 rgba(255,255,255,0.80) inset, 0 5px 16px rgba(0,0,0,0.09);}
+
+  /* ── Copy library ── */
+  .copy-tabs{display:flex;  gap:5px;  margin-bottom:13px;}
+
+  .copy-list{display:flex;  flex-direction:column;  gap:6px;  max-height:290px;  overflow-y:auto;}
+
+  .copy-item {
+    display:flex;   align-items:flex-start;   gap:9px;  
+    padding:10px 12px;  
+    border:1px solid var(--bdr);   border-radius:10px;  
+    cursor:pointer;   background:rgba(120,120,120,.03);  transition:color .14s ease-out, background-color .14s ease-out, border-color .14s ease-out, opacity .14s ease-out, transform .14s ease-out;}
+  .copy-item:hover{border-color:rgba(251,132,4,.28);  background:rgba(251,132,4,.03);}
+  .copy-item.selected{border-color:rgba(251,132,4,.38);  background:var(--brand-light);}
+  @media(prefers-color-scheme:dark){.copy-item.selected{background:rgba(251,132,4,.10);}}
+  :root[data-theme="dark"] .copy-item.selected{background:rgba(251,132,4,.10);}
+  .copy-item input[type=radio]{accent-color:var(--brand);  margin-top:2px;  flex-shrink:0;}
+  .copy-text{font-size:12px;  line-height:1.55;  color:var(--t1);  white-space:pre-line;}
+  .copy-meta{font-size:12px;  color:var(--t3);  margin-top:3px;}
+
+  /* ── Keywords ── */
+  .kw-grid{display:flex;  flex-direction:column;  gap:6px;}
+  .kw-item{
+    display:flex;   align-items:center;   gap:10px;  
+    padding:11px 14px;  
+    border:1px solid var(--bdr);   border-radius:10px;  
+    cursor:pointer;   background:rgba(120,120,120,.03);  transition:color .14s ease-out, background-color .14s ease-out, border-color .14s ease-out, opacity .14s ease-out, transform .14s ease-out;}
+  .kw-item:hover{border-color:rgba(251,132,4,.28);  background:rgba(251,132,4,.03);}
+  .kw-item.selected{border-color:rgba(251,132,4,.38);  background:var(--brand-light);}
+  @media(prefers-color-scheme:dark){.kw-item.selected{background:rgba(251,132,4,.10);}}
+  :root[data-theme="dark"] .kw-item.selected{background:rgba(251,132,4,.10);}
+  .kw-item input{accent-color:var(--brand);  flex-shrink:0;}
+  .kw-sub{font-size:12px;  color:var(--t3);  margin-top:2px;}
+  .kw-del{margin-left:auto;  border:none;  background:none;  color:var(--t3);  cursor:pointer;  font-size:15px;  padding:0 4px;}
+  .kw-del:hover{color:#e5484d;}
+  .kw-add{margin-top:8px;  align-self:flex-start;}
+  .excl-list{display:flex;  flex-wrap:wrap;  gap:6px;  margin-top:6px;}
+  .pick-chips{display:flex;  flex-wrap:wrap;  gap:8px;}
+  body:not(.dup-mode) #dup-card, body:not(.dup-mode) #dup-plan-card{display:none!important;}
+  body.dup-mode main > .card:not(.dup-keep){display:none!important;}
+  body.dup-mode #summary-bar{display:none!important;}
+  .sel-proxy{white-space:nowrap;  overflow:hidden;  text-overflow:ellipsis;  max-width:100%;}
+  .pre-prog{margin-top:6px;  font-size:12px;  color:var(--t2);}
+  .pre-bar{height:5px;  border-radius:99px;  background:var(--bdr-m);  overflow:hidden;  margin-bottom:4px;}
+  .pre-bar i{display:block;  height:100%;  width:0;  background:var(--brand);  transition:width .4s;}
+  .pre-prog.ok{color:var(--green);} .pre-prog.ok .pre-bar i{background:var(--green);}
+  .pre-prog.err{color:var(--red);}
+  .mode-group .dest-btn{font-size:13px;  min-height:54px;}
+  .dup-tools{display:flex;  flex-wrap:wrap;  gap:8px;  align-items:center;  margin-bottom:10px;}
+  .dup-tools input[type=text]{flex:1;  min-width:180px;}
+  .dup-tools select{width:auto;}
+  .dr-btn{border:1px solid var(--bdr-m);  background:var(--surf-s);  color:var(--t1);  border-radius:10px;  padding:10px 14px;  font:inherit;  font-size:13px;  cursor:pointer;  white-space:nowrap;}
+  .dr-btn:hover{border-color:var(--brand);}
+  #dr-pop{position:fixed;  z-index:9999;  display:flex;  background:var(--bg);  border:1px solid var(--bdr-m);  border-radius:14px;  box-shadow:0 18px 48px rgba(0,0,0,.35);  overflow:hidden;}
+  .dr-presets{display:flex;  flex-direction:column;  padding:8px;  border-right:1px solid var(--bdr);  min-width:120px;}
+  .dr-p{border:0;  background:none;  text-align:left;  padding:8px 10px;  border-radius:8px;  font:inherit;  font-size:13px;  color:var(--t1);  cursor:pointer;}
+  .dr-p:hover{background:rgba(251,132,4,.12);} .dr-p.on{background:var(--brand);  color:var(--on-brand);}
+  .dr-cal{padding:12px;  width:330px;}
+  .dr-head{display:flex;  align-items:center;  justify-content:space-between;  margin-bottom:4px;}
+  .dr-title{border:0;  background:none;  font:inherit;  font-size:15px;  font-weight:700;  color:var(--t1);  cursor:pointer;  padding:4px 8px;  border-radius:8px;}
+  .dr-title:hover{background:rgba(251,132,4,.12);}
+  .dr-nav{border:0;  background:none;  font-size:22px;  line-height:1;  color:var(--t1);  cursor:pointer;  width:32px;  height:32px;  border-radius:8px;}
+  .dr-nav:hover:not(:disabled){background:rgba(251,132,4,.12);} .dr-nav:disabled{opacity:.25;  cursor:default;}
+  .dr-hint{font-size:12px;  color:var(--t3);  margin:0 0 8px 8px;}
+  .dr-grid{display:grid;  grid-template-columns:repeat(7,1fr);  gap:2px;}
+  .dr-w{text-align:center;  font-size:12px;  color:var(--t3);  padding:4px 0;}
+  .dr-d{border:0;  background:none;  height:38px;  border-radius:8px;  font:inherit;  font-size:13px;  color:var(--t1);  cursor:pointer;}
+  .dr-d:hover:not(:disabled){background:rgba(251,132,4,.16);}
+  .dr-d.out{color:var(--t3);} .dr-d:disabled{opacity:.25;  cursor:default;}
+  .dr-d.today{box-shadow:inset 0 0 0 1px var(--brand);}
+  .dr-d.in{background:rgba(251,132,4,.18);  border-radius:0;}
+  .dr-d.edge{background:var(--brand);  color:var(--on-brand);  border-radius:8px;}
+  .dr-months{display:grid;  grid-template-columns:repeat(3,1fr);  gap:8px;  margin-top:6px;}
+  .dr-m{border:1px solid var(--bdr-m);  background:none;  border-radius:10px;  padding:14px 0;  font:inherit;  font-size:14px;  color:var(--t1);  cursor:pointer;}
+  .dr-m:hover:not(:disabled){border-color:var(--brand);  background:rgba(251,132,4,.1);} .dr-m:disabled{opacity:.25;  cursor:default;}
+  .dr-m.on{background:var(--brand);  color:var(--on-brand);  border-color:var(--brand);}
+  .dr-foot{display:flex;  align-items:center;  gap:8px;  margin-top:10px;  padding-top:10px;  border-top:1px solid var(--bdr);}
+  .dr-sel{flex:1;  font-size:12px;  color:var(--t2);}
+  .dr-apply{background:var(--brand);  color:var(--on-brand);  border:0;  border-radius:8px;  padding:7px 16px;  font:inherit;  font-size:13px;  font-weight:600;  cursor:pointer;}
+  .dr-apply:disabled{opacity:.4;  cursor:default;}
+  .dup-chk{display:flex;  align-items:center;  gap:6px;  font-size:12px;  color:var(--t2);  cursor:pointer;  text-transform:none;  letter-spacing:0;}
+  .dup-chk input{width:auto;  accent-color:var(--brand);}
+  .dup-table-wrap{max-height:460px;  overflow:auto;  border:1px solid var(--bdr-m);  border-radius:12px;}
+  .dup-table{width:100%;  border-collapse:collapse;  font-size:12px;}
+  .dup-table th{position:sticky;  top:0;  background:var(--bg);  text-align:right;  padding:8px;  color:var(--t2);  font-weight:600;  white-space:nowrap;  z-index:1;}
+  .dup-table th:nth-child(2){text-align:left;}
+  .dup-table td{padding:8px;  border-top:1px solid var(--bdr);  text-align:right;  white-space:nowrap;  color:var(--t1);}
+  .dup-table td.nm{text-align:left;  white-space:normal;  min-width:260px;}
+  .dup-table tr{cursor:pointer;}
+  .dup-table tr:hover td{background:rgba(251,132,4,.05);}
+  .dup-table tr.on td{background:rgba(251,132,4,.12);}
+  .dup-table .sub{font-size:12px;  color:var(--t3);  margin-top:2px;}
+  .dup-st{display:inline-block;  font-size:12px;  padding:1px 6px;  border-radius:99px;  margin-right:6px;  border:1px solid var(--bdr-m);  color:var(--t2);}
+  .dup-st.ACTIVE{border-color:rgba(22,163,74,.5);  color:var(--green);}
+  .dup-empty{padding:18px;  text-align:center;  color:var(--t3);  font-size:13px;}
+  .dup-src{border:1px solid var(--bdr-m);  border-radius:12px;  padding:12px;  margin-bottom:12px;}
+  .dup-src-head{display:flex;  justify-content:space-between;  gap:10px;  align-items:flex-start;  margin-bottom:8px;}
+  .dup-src-name{font-size:13px;  font-weight:600;  color:var(--t1);}
+  .dup-src-aud{font-size:12px;  color:var(--t3);  margin-top:3px;}
+  .dup-row{display:grid;  grid-template-columns:1fr 1fr 110px 150px 28px;  gap:10px;  align-items:start;  padding:10px 0;  border-top:1px dashed var(--bdr-m);}
+  .dup-row .lbl{font-size:12px;  color:var(--t3);  text-transform:none;  letter-spacing:0;  margin-bottom:4px;}
+  .dup-row .nm-in{grid-column:1 / -1;}
+  .dup-row .nm-in input{font-size:12px;}
+  .dup-row .age{display:flex;  gap:4px;  align-items:center;}
+  .dup-row .age select{padding:6px 4px;  font-size:12px;}
+  .dup-row .del{border:0;  background:none;  color:var(--t3);  font-size:18px;  cursor:pointer;  padding-top:18px;}
+  .dup-row .del:hover{color:var(--red);}
+  .dup-row .res{grid-column:1 / -1;  font-size:12px;}
+  .dup-row .res.ok{color:var(--green);} .dup-row .res.err{color:var(--red);}
+  .dup-prog{margin-top:14px;  border:1px solid var(--bdr-m);  border-radius:12px;  padding:12px 14px;}
+  .dup-prog-head{display:flex;  justify-content:space-between;  gap:10px;  font-size:13px;  color:var(--t1);}
+  .dup-prog-title{font-weight:700;}
+  .dup-prog-count{color:var(--t2);  font-variant-numeric:tabular-nums;}
+  .dup-prog-list{max-height:320px;  overflow-y:auto;  display:flex;  flex-direction:column;}
+  .dup-prog-row{display:grid;  grid-template-columns:20px 1fr auto;  gap:8px;  align-items:center;  padding:7px 4px;  border-top:1px solid var(--bdr);  font-size:12px;  color:var(--t3);}
+  .dup-prog-row .nm{overflow:hidden;  text-overflow:ellipsis;  white-space:nowrap;  color:var(--t2);}
+  .dup-prog-row .nm{min-width:0;}
+  .dup-prog-row .st{white-space:nowrap;}
+  .dup-prog-row.run{color:var(--brand);} .dup-prog-row.run .nm{color:var(--t1);}
+  .dup-prog-row.ok .ic,.dup-prog-row.ok .st{color:var(--green);} .dup-prog-row.ok .nm{color:var(--t1);}
+  .dup-prog-row.err .ic,.dup-prog-row.err .st{color:var(--red);} .dup-prog-row.err .st{white-space:normal;  grid-column:2 / -1;  font-size:12px;}
+  .dup-prog-row .warn{color:#d97706;  cursor:help;}
+  .dup-split-head{font-size:12px;  color:var(--brand);  margin:2px 0 4px;}
+  .dup-split-nm{font-size:12px;  color:var(--t1);  padding:3px 0;  word-break:break-all;}
+  .dup-bulk{display:flex;  flex-wrap:wrap;  gap:8px;  align-items:center;  margin-bottom:12px;  padding:10px 12px;  border-radius:12px;  background:rgba(251,132,4,.08);  font-size:12px;  color:var(--t2);}
+  .dup-bulk span{flex:1;}
+  .dup-foot{display:flex;  flex-wrap:wrap;  gap:12px;  align-items:center;  margin-top:8px;}
+  .dup-note{font-size:12px;  color:var(--t2);  padding:8px 12px;  border:1px dashed var(--bdr-m);  border-radius:10px;}
+  .dup-go{margin-left:auto;  background:var(--brand);  color:var(--on-brand);  border:0;  border-radius:12px;  padding:12px 22px;  font:inherit;  font-weight:700;  cursor:pointer;}
+  .dup-go:disabled{opacity:.45;  cursor:default;}
+  @media(max-width:760px){.dup-row{grid-template-columns:1fr 1fr;}}
+  .pick-dd{text-align:left;  display:block;}
+  #pick-menu{position:fixed;  z-index:9999;  display:flex;  flex-direction:column;  background:var(--bg);  border:1px solid var(--bdr-m);  border-radius:12px;  box-shadow:0 18px 48px rgba(0,0,0,.35);  overflow:hidden;}
+  .pick-menu-q{margin:8px;  padding:8px 10px;  border-radius:8px;  border:1px solid var(--bdr-m);  background:var(--surf-s);  color:var(--t1);  font:inherit;  font-size:13px;  outline:none;}
+  .pick-menu-q:focus{border-color:var(--brand);}
+  .pick-menu-list{overflow-y:auto;  overscroll-behavior:contain;  padding:4px;  flex:1;  min-height:0;}
+  .pick-menu-item{padding:9px 12px;  border-radius:8px;  font-size:13px;  color:var(--t1);  cursor:pointer;}
+  .pick-menu-item:hover{background:rgba(251,132,4,.14);}
+  .pick-menu-item.act{color:var(--brand);  border-top:1px solid var(--bdr);}
+  .pick-menu-empty{padding:9px 12px;  font-size:12px;  color:var(--t3);}
+  .pick-chips:empty{display:none;}
+  .pick-chip{display:inline-flex;  align-items:center;  gap:8px;  font-size:13px;  padding:7px 12px 7px 14px;  border-radius:99px;  border:1px solid rgba(251,132,4,.38);  background:rgba(251,132,4,.12);  color:var(--t1);}
+  .pick-chip.excl{border-color:rgba(229,72,77,.5);  background:rgba(229,72,77,.10);}
+  .pick-chip button{border:0;  background:none;  color:var(--t2);  cursor:pointer;  font-size:15px;  line-height:1;  padding:0;}
+  .pick-chip button:hover{color:var(--red);}
+  .excl-chip{font-size:12px;  padding:5px 10px;  border-radius:99px;  border:1px solid var(--bdr-m);  cursor:pointer;  color:var(--t2);  user-select:none;}
+  .excl-chip.on{border-color:rgba(229,72,77,.55);  background:rgba(229,72,77,.10);  color:var(--t1);}
+  .int-results{max-height:200px;  overflow-y:auto;  margin-top:8px;  display:flex;  flex-direction:column;  gap:4px;}
+  .int-row{display:flex;  justify-content:space-between;  gap:8px;  font-size:12px;  padding:6px 8px;  border:1px solid var(--bdr);  border-radius:8px;  cursor:pointer;  color:var(--t1);}
+  .int-row:hover{border-color:rgba(251,132,4,.4);}
+  .int-row small{color:var(--t3);}
+  .int-chips{display:flex;  flex-wrap:wrap;  gap:6px;  margin-top:8px;}
+  .int-chip{font-size:12px;  padding:4px 8px;  border-radius:99px;  background:rgba(251,132,4,.12);  color:var(--t1);  cursor:pointer;}
+
+  /* ── Format hint ── */
+  .fmt-hint{
+    display:flex;   align-items:center;   gap:7px;  
+    margin-top:14px;   padding:9px 12px;  
+    background:var(--brand-light);  
+    border:1px solid rgba(251,132,4,.16);   border-radius:9px;  
+    font-size:12px;   color:var(--t2);}
+  @media(prefers-color-scheme:dark){.fmt-hint{background:rgba(251,132,4,.08);}}
+  :root[data-theme="dark"] .fmt-hint{background:rgba(251,132,4,.08);}
+  .fmt-hint code{color:var(--brand-dark);  font-family:'SF Mono','Fira Code',ui-monospace,monospace;  font-size:12px;  font-weight:600;}
+  .fmt-row{display:grid;  grid-template-columns:150px 1fr;  align-items:center;  gap:10px;  margin-top:8px;}
+  .fmt-row label{font-size:12px;  font-weight:600;  color:var(--t2);}
+  .fmt-row.active label{color:var(--brand);}
+  .fmt-row input{font-family:'SF Mono','Fira Code',ui-monospace,monospace;  font-size:12px;}
+  .fmt-help{font-size:12px;  color:var(--t3);  margin-top:3px;}
+  .fmt-help code{font-size:12px;  color:var(--brand-dark);}
+  .fmt-preview{margin-top:10px;  font-size:12px;  color:var(--t2);  word-break:break-all;  white-space:pre-line;}
+  .fmt-preview code{color:var(--brand-dark);  font-family:'SF Mono','Fira Code',ui-monospace,monospace;  font-size:12px;  font-weight:600;}
+  @media(max-width:640px){.fmt-row{grid-template-columns:1fr;  gap:4px;}}
+
+  /* ── File count ── */
+  #img-count{font-size:12px;  color:var(--t3);  margin-top:8px;  padding-left:1px;}
+
+  /* ── Bottom bar ── */
+  #summary-bar {
+    position: fixed;   bottom: 11px;  
+    left: 50%;   transform: translateX(-50%);  
+    width: min(calc(100% - 40px), 1060px);  
+    background: rgba(255,252,247,0.76);  
+    border: 1px solid var(--bdr-m);  
+    border-bottom-color: rgba(180,120,20,0.12);  
+    border-radius: 16px;  
+    padding: 11px 11px 11px 18px;  
+    display: flex;   align-items: center;  
+    justify-content: space-between;   gap: 14px;  
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.95) inset,
+      0 12px 42px rgba(80,40,10,0.16),
+      0 3px 10px rgba(80,40,10,0.08);  
+    z-index: 100;   flex-wrap: wrap;}
+  @media(prefers-color-scheme:dark){#summary-bar{background:rgba(28,24,18,0.88);  border-color:rgba(255,255,255,0.10);  border-bottom-color:rgba(0,0,0,0.20);}}
+  :root[data-theme="dark"] #summary-bar{background:rgba(28,24,18,0.88);  border-color:rgba(255,255,255,0.10);  border-bottom-color:rgba(0,0,0,0.20);}
+
+  #summary-text{font-size:13px;  color:var(--t2);  flex:1;  min-width:0;}
+  #summary-text strong{color:var(--brand);  font-size:15px;  font-weight:700;}
+
+  /* ── Primary CTA ── */
+  #submit-btn {
+    position: relative !important;   overflow: hidden !important;  background:var(--brand) !important;  
+    color:var(--on-brand) !important;  
+    border: 1px solid rgba(255,200,120,0.48) !important;  
+    border-bottom-color: rgba(150,60,0,0.22) !important;  
+    border-radius: 11px !important;  
+    padding: 10px 26px !important;  
+    font-size: 13px !important;   font-weight: 700 !important;  
+    font-family: inherit !important;  
+    cursor: pointer;  
+    white-space: nowrap;   letter-spacing:0;  box-shadow:none !important;  
+    transition:
+      transform 0.55s cubic-bezier(0.34,1.56,0.64,1),
+      box-shadow 0.15s ease,
+      background 0.15s ease !important;}
+  #submit-btn::after {
+    content: '' !important;  
+    position: absolute !important;  
+    top: 0 !important;   left: 0 !important;   right: 0 !important;  
+    height: 48% !important;   border-radius: inherit !important;  
+    background:none !important;  
+    pointer-events: none !important;}
+  #submit-btn:hover:not(:disabled){background:var(--brand) !important;  box-shadow:none !important;}
+  #submit-btn:active:not(:disabled){
+    transform: scale(0.93) !important;  
+    transition: transform 0.08s cubic-bezier(0.4,0,0.6,1) !important;  box-shadow:none !important;}
+  #submit-btn:disabled{
+    background: rgba(120,120,120,.14) !important;  
+    color: var(--t3) !important;  
+    box-shadow: none !important;  
+    cursor: default;   transform: none !important;  
+    border-color: transparent !important;}
+
+  /* ── Progress ── */
+  #progress-section{display:none;}
+
+  .prog-bar-wrap{background:rgba(120,120,120,.10);  border-radius:99px;  height:5px;  overflow:hidden;  margin:8px 0 11px;}
+  .progress-bar{background:var(--brand);  height:100%;  border-radius:99px;  transition:width .30s ease-out;  box-shadow:none;}
+
+  #progress-label{font-size:12px;  color:var(--t2);}
+
+  .result-list{display:flex;  flex-direction:column;  gap:6px;  max-height:60vh;  overflow-y:auto;  margin-top:10px;}
+  .result-group{border:1px solid var(--bdr);  border-radius:10px;  overflow:hidden;  flex-shrink:0;}
+  .result-group-header{padding:8px 12px;  background:rgba(120,120,120,.05);  font-size:12px;  font-weight:600;  color:var(--t1);}
+  .result-row{display:flex;  align-items:center;  gap:9px;  padding:7px 12px;  font-size:12px;  border-top:1px solid var(--bdr);  color:var(--t1);}
+  .result-row.ok{background:rgba(22,163,74,.04);}
+  .result-row.err{background:rgba(220,38,38,.04);}
+
+  .tag{font-size:12px;  padding:2px 7px;  border-radius:5px;  font-weight:600;  flex-shrink:0;}
+  .tag-ok{background:rgba(22,163,74,.14);  color:var(--green);}
+  .tag-err{background:rgba(220,38,38,.12);  color:var(--red);}
+
+  #done-msg{display:none;  margin-top:11px;  padding:11px 14px;  background:rgba(22,163,74,.08);  border:1px solid rgba(22,163,74,.22);  border-radius:10px;  font-size:13px;  color:var(--t1);}
+
+  /* ── Responsive ── */
+  @media(max-width:700px){
+    main{padding:12px;  gap:11px;}
+    .card{padding:18px;  border-radius:18px;}
+    .row2{grid-template-columns:1fr;}
+    .card-thumb{width:76px;}
+    .card-thumb img,.card-thumb video{width:76px;  height:76px;}
+    .ind-panel{flex-direction:column;}
+    .ind-copy-col{border-right:none;  border-bottom:1px solid var(--bdr);}
+    header{padding:0 14px;}
+    #header-account{display:none;}
+    #summary-bar{bottom:0;  border-radius:14px 14px 0 0;  left:0;  transform:none;  width:100%;}
+    body{padding-bottom:108px;}
+  }
+  @media(max-width:460px){
+    .dest-group{flex-direction:column;}
+    .dest-btn{min-height:36px;  flex-direction:row;  gap:6px;}
+  }
+  
+  .tpl-list{display:flex;  flex-direction:column;  gap:8px;  max-height:320px;  overflow-y:auto;}
+  .tpl-card{text-align:left;  cursor:pointer;  padding:12px 14px;  border-radius:12px;  border:1px solid rgba(255,255,255,.12);  background:rgba(255,255,255,.03);  color:inherit;  font:inherit;}
+  .tpl-card:hover{border-color:rgba(255,140,0,.5);}
+  .tpl-card.active{border-color:#ff8c00;  background:rgba(255,140,0,.10);}
+  .tpl-card .tpl-text{font-size:14px;  line-height:1.4;  margin-bottom:6px;}
+  .tpl-card .tpl-btns{display:flex;  flex-wrap:wrap;  gap:6px;}
+  .tpl-card .tpl-btn{font-size:12px;  padding:3px 9px;  border-radius:999px;  border:1px solid var(--bdr-m);  color:var(--t1);}
+  .tpl-card .tpl-meta{font-size:12px;  color:var(--t2);  margin-top:6px;}
+  .tpl-note{font-size:13px;  color:var(--t2);  padding:6px 2px;}
+
+  /* page heading (Create new / Duplicate are separate pages) */
+  .page-head{display:flex;  flex-direction:column;  gap:4px;}
+  .page-title{font-size:22px;  font-weight:700;  color:var(--t1);  letter-spacing:0;}
+  .page-sub{font-size:14px;  color:var(--t2);}
+  /* clearer controls */
+  input,select,textarea{color:var(--t1)!important;}
+  input::placeholder,textarea::placeholder{color:var(--t3)!important;  opacity:1;}
+  .field-label{color:var(--t2)!important;  font-weight:600!important;}
+  .sec-title{color:var(--t1);}
+  .sec-sub{color:var(--t2)!important;}
+  .btn,.dup-go,.dr-btn,#submit-btn{min-height:40px;}
+  .btn:disabled,.dup-go:disabled,#submit-btn:disabled{opacity:.45!important;  cursor:not-allowed!important;}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);  outline-offset:2px;}
+
+  /* option buttons: solid, high-contrast selected state (no white glare) */
+  .dest-btn::before,.dest-btn::after{display:none!important;}
+  .dest-btn{color:var(--t1)!important;  font-size:13px!important;  border:1.5px solid var(--bdr-m)!important;  background:var(--surf-s)!important;  box-shadow:none!important;  transform:none!important;}
+  .dest-btn:hover:not(.active){border-color:var(--brand)!important;  background:rgba(251,132,4,.10)!important;}
+  .dest-btn.active{background:var(--brand)!important;  border-color:var(--brand)!important;  color:var(--on-brand)!important;  box-shadow:none !important;}
+  .dest-group{gap:8px!important;}
+  input[type=datetime-local],input[type=date],input[type=time]{width:100%;  padding:10px 12px;  border:1px solid var(--bdr-m);  border-radius:10px;  background:var(--surf-s);  font:inherit;  color-scheme:light dark;}
+  :root{color-scheme:light dark;}
+
+  body.dup-mode main{max-width:1400px;}
+  .dup-table{font-size:13px;}
+  .dup-table th{background:var(--surf-s);}
+  .dup-table tr.on td{background:rgba(251,132,4,.20);}
+  #header-account{color:var(--t1)!important;  background:var(--surf-s)!important;  border:1px solid var(--bdr-m)!important;  box-shadow:none!important;  font-size:13px!important;}
+  .same-toggle-strip{border:1px solid var(--bdr-m)!important;  background:var(--surf-s)!important;  box-shadow:none!important;}
+  .same-toggle-strip::before,.same-toggle-strip::after{display:none!important;}
+
+  /* uploaded file cards: file name, title, campaign name all readable */
+  .card-fname{color:var(--t2)!important;  font-size:13px!important;}
+  .img-title-input{font-size:15px!important;}
+  .img-title-input:hover{border-color:var(--bdr-m)!important;}
+  .img-title-input:focus{border-color:var(--brand)!important;  background:var(--surf-s)!important;}
+  .camp-preview{color:var(--t2)!important;  font-size:13px!important;}
+  .pre-prog{font-size:13px!important;}
+  .pre-bar{height:7px!important;}
+
+  body.dup-mode .create-only{display:none!important;}
+  .page-pick{display:flex;  flex-wrap:wrap;  gap:8px;  align-items:center;}
+  .page-opt{display:flex;  align-items:center;  gap:10px;  padding:8px 14px 8px 8px;  border:1.5px solid var(--bdr-m);  border-radius:12px;  background:var(--surf-s);  color:var(--t1);  font:inherit;  font-size:14px;  cursor:pointer;  text-align:left;}
+  .page-opt small{display:block;  font-size:12px;  color:var(--t2);  font-weight:400;}
+  .page-opt:hover{border-color:var(--brand);}
+  .page-opt.on{border-color:var(--brand);  background:rgba(251,132,4,.16);  box-shadow:none;}
+  .page-note{font-size:12.5px;  color:var(--t2);  flex-basis:100%;}
+  .dup-table .sub.pg{color:var(--t2);}
+  .dup-row .pg-in{grid-column:1 / -1;}
+  .dup-row .pg-in select{max-width:420px;}
+  .pg-hint{font-size:12.5px;  color:var(--t2);  margin-top:4px;}
+  .pg-hint.other{color:var(--brand);  font-weight:600;}
+  .dup-start{display:flex;  flex-wrap:wrap;  align-items:center;  gap:10px 16px;  margin:16px 0 4px;  padding:12px 14px;  border:1px solid var(--bdr-m);  border-radius:12px;}
+  .dup-start-lbl{font-weight:700;  color:var(--t1);}
+  .dup-start-opt{display:flex;  align-items:center;  gap:6px;  color:var(--t1);  cursor:pointer;}
+  #dup-start-time{max-width:240px;}
+  #dup-start-time:disabled{opacity:.45;}
+  #dup-start-note{flex-basis:100%;}
+.dup-bulk .dup-allbud{flex:0 0 auto;  display:inline-flex;  align-items:center;  gap:6px;  font-size:13px;  color:var(--t2);  margin-left:auto;}
+  .dup-allbud input{width:80px;  padding:5px 8px;}
+</style>
+<link rel="stylesheet" href="/static/theme.css?v=3">
+</head>
+<body>
+
+<header>
+  
+  <h1>AI Meta Ads <span>Bulk Upload</span></h1>
+  <div class="hdr-sep"></div>
+  <div id="header-account">Select an account</div>
+</header>
+
+<main>
+
+  <!-- ── Mode: create new or duplicate ── -->
+  <div class="card glass dup-keep" id="mode-card">
+    <div class="page-head">
+      <div class="page-title" id="page-title">Create new campaign</div>
+      <div class="page-sub" id="page-sub">上传图片 / 视频，开新的 campaign、ad set 和广告。</div>
+    </div>
+    <div class="field-grp" style="margin-top:16px;margin-bottom:0;">
+      <label class="field-label">Ad Account</label>
+      <select id="account-select" onchange="onAccountChange()">
+        <option value="">Loading accounts…</option>
+      </select>
+    </div>
+    <div class="field-grp create-only" style="margin-top:14px;margin-bottom:0;">
+      <label class="field-label">Facebook Page（广告用哪个 Page 出现）</label>
+      <div id="page-pick" class="page-pick"><div class="page-note">读取中…</div></div>
+    </div>
+  </div>
+
+  <!-- ── Duplicate ad sets ── -->
+  <div class="card glass dup-keep" id="dup-card">
+    <div class="sec-head">
+      <span class="step-badge">1</span>
+      <div>
+        <div class="sec-title">选要复制的 Ad set</div>
+        <div class="sec-sub">只列出 Create new 建的广告（不列 Retarget 和复制出来的）：最近 30 天建的，和所选时间段内有花费的。可以多选。复制出来的名字前面会加「DUP - 」。</div>
+      </div>
+    </div>
+    <div class="dup-tools">
+      <input type="text" id="dup-q" placeholder="搜索名字…" oninput="renderDupList()">
+      <button type="button" id="dup-range-btn" class="dr-btn" onclick="openDateRange(this)"><span id="dup-range-label">最近 7 天</span></button>
+      <select id="dup-sort" onchange="renderDupList()">
+        <option value="new">最新建立</option>
+        <option value="spend">花费 高→低</option>
+        <option value="cpmsg">CPM（每对话）低→高</option>
+        <option value="msgs">对话 多→少</option>
+        <option value="ctr">CTR 高→低</option>
+        <option value="purchases">Purchases 多→少</option>
+        <option value="roas">ROAS 高→低</option>
+      </select>
+      <label class="dup-chk"><input type="checkbox" id="dup-active" onchange="renderDupList()"> 只看开着的</label>
+      <label class="dup-chk"><input type="checkbox" id="dup-spent" onchange="renderDupList()"> 只看有花费的</label>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="loadDupAdsets(true)">↻ 刷新</button>
+    </div>
+    <div class="dup-table-wrap">
+      <table class="dup-table">
+        <thead><tr><th><input type="checkbox" id="dup-all" title="全选 / 全部取消（当前列表显示的）" onchange="toggleDupAll(this.checked)" style="width:auto;accent-color:var(--brand);cursor:pointer"></th><th>Ad set <span id="dup-count" style="font-weight:400;color:var(--t3)"></span></th><th>预算</th><th>花费</th><th>对话</th><th>CPM</th><th>新联系人</th><th>Purchases</th><th>ROAS</th><th>CTR (all)</th><th>Frequency</th><th>年龄</th></tr></thead>
+        <tbody id="dup-list"><tr><td colspan="12" class="dup-empty">读取中…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card glass dup-keep" id="dup-plan-card">
+    <div class="sec-head">
+      <span class="step-badge">2</span>
+      <div>
+        <div class="sec-title">每一份要怎么改</div>
+        <div class="sec-sub">什么都不改 = 跟原本一样。换了 Include，原本的 keyword、受众和 Exclude 都不会带过来，只用你选的。名字会自动跟着改，也可以自己改。</div>
+      </div>
+    </div>
+    <div id="dup-plan"><div class="dup-empty">先在上面勾选要复制的 Ad set。</div></div>
+    <div class="dup-start">
+      <span class="dup-start-lbl">⏰ 开始时间</span>
+      <label class="dup-start-opt"><input type="radio" name="dup-start" value="now" checked onchange="dupStartChange()"> 马上开始</label>
+      <label class="dup-start-opt"><input type="radio" name="dup-start" value="at" onchange="dupStartChange()"> 指定时间</label>
+      <input type="datetime-local" id="dup-start-time" step="60" disabled onchange="dupStartChange()">
+      <span class="dup-note" id="dup-start-note">全部复制出来的 Ad set 都用这个时间。有投放时段的，时段剩不到 30 分钟会自动改到下一个时段开始。</span>
+    </div>
+    <div class="dup-foot">
+      <span class="dup-note">同一个 Page：用 Existing post（原本的帖子和 message template）；换 Page：重新建广告</span>
+      <span class="dup-note">复制后：Ad set 暂停，广告开启</span>
+      <button type="button" id="dup-submit" class="dup-go" onclick="submitDup()" disabled>复制</button>
+    </div>
+    <div id="dup-results"></div>
+  </div>
+
+  <!-- ── Step 1: Campaign Settings ── -->
+  <div class="card glass">
+    <div class="sec-head">
+      <span class="step-badge">1</span>
+      <div>
+        <div class="sec-title">Campaign Settings</div>
+        <div class="sec-sub">Account, destination, and budget for this batch</div>
+      </div>
+    </div>
+
+    <!-- Ad Type (Strength only) -->
+    <div id="ad-type-row" class="field-grp" style="display:none;">
+      <label class="field-label">Ad Type</label>
+      <div class="dest-group">
+        <button class="dest-btn active" id="adtype-normal" onclick="setAdType('normal')">Normal Ads</button>
+        <button class="dest-btn" id="adtype-retarget" onclick="setAdType('retarget')">Retarget Ads</button>
+      </div>
+    </div>
+
+    <!-- Message Template (Strength only) -->
+    <div id="msg-template-row" class="field-grp" style="display:none;">
+      <label class="field-label">Conversation Template</label>
+      <div class="dest-group">
+        <button class="dest-btn active" id="tpl-normal" onclick="setTemplate('normal')">Normal Flow</button>
+        <button class="dest-btn" id="tpl-retarget" onclick="setTemplate('retarget')">Retarget Flow</button>
+      </div>
+    </div>
+
+    <div class="field-grp">
+      <label class="field-label">Message Destination</label>
+      <div class="dest-group">
+        <button class="dest-btn active" id="dest-messenger" onclick="setDest('messenger')">Messenger Only
+        </button>
+        <button class="dest-btn" id="dest-whatsapp" onclick="setDest('whatsapp')">WhatsApp Only
+        </button>
+        <button class="dest-btn" id="dest-both" onclick="setDest('both')" title="One ad set; Meta sends each person to Messenger or WhatsApp">Auto (MS &amp; WS)
+        </button>
+        <button class="dest-btn" id="dest-instagram" onclick="setDest('instagram')" title="Instagram Direct only; the Page needs a linked Instagram account">IG Only
+        </button>
+        <button class="dest-btn" id="dest-split" onclick="setDest('split')" title="Creates a Messenger Only campaign and a WhatsApp Only campaign, each with the full budget">Messenger Only + WhatsApp Only
+        </button>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label class="field-label">Your Name <span style="text-transform:none;letter-spacing:0;font-weight:400;">(in campaign name)</span></label>
+        <input type="text" id="uploader-name" value="" maxlength="20" oninput="refreshCampaignPreviews()" placeholder="必填：你的名字缩写" required>
+      </div>
+      <div>
+        <label class="field-label">Daily Budget / Ad</label>
+        <div class="input-prefix">
+          <span>RM</span>
+          <input type="number" id="daily-budget" value="10" min="1" step="1" oninput="updateSummary()">
+        </div>
+      </div>
+    </div>
+
+    <div class="field-grp" style="margin-top:14px;">
+      <label class="field-label" for="start-time">Start Date &amp; Time <span style="text-transform:none;letter-spacing:0;font-weight:400;">(GMT+8, when the ads start once turned on)</span></label>
+      <input type="datetime-local" id="start-time" step="60" style="max-width:280px;">
+    </div>
+
+    <div class="row2" style="margin-top:14px;">
+      <div>
+        <label class="field-label" for="target-country">Location</label>
+        <select id="target-country" onchange="saveAdsetSettings()">
+          <option value="MY">Malaysia</option>
+          <option value="SG">Singapore</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Age <span style="text-transform:none;letter-spacing:0;font-weight:400;">(min – max)</span></label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="age-min" onchange="onAgeChange('min')"></select>
+          <span style="color:var(--muted)">–</span>
+          <select id="age-max" onchange="onAgeChange('max')"></select>
+        </div>
+      </div>
+      <div>
+        <label class="field-label">Gender</label>
+        <select id="gender" onchange="saveAdsetSettings();refreshCampaignPreviews()">
+          <option value="all">ALL</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-grp" style="margin-top:14px;">
+      <label class="field-label">Ad Set Scheduling</label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-size:13px;color:var(--t1);">
+        <input type="checkbox" id="schedule-on" onchange="onScheduleToggle()" style="width:auto;">
+        Set a schedule for ads <span style="color:var(--muted);font-size:12px;">(ad account time zone)</span>
+      </label>
+      <select id="schedule-mode" onchange="onScheduleToggle()" style="display:none;margin-top:8px;max-width:360px;">
+        <option value="business_hours">Your business hours (from the Page)</option>
+        <option value="weekdays">Monday-Friday 8 AM-9 PM</option>
+        <option value="mon_sat">Monday-Saturday 8 AM-9 PM</option>
+        <option value="daily">Daily 8 AM-9 PM</option>
+        <option value="custom">Custom hours (every day)</option>
+      </select>
+      <div id="schedule-times" style="display:none;gap:8px;align-items:center;margin-top:8px;">
+        <select id="schedule-start" onchange="saveAdsetSettings()"></select>
+        <span style="color:var(--muted)">to</span>
+        <select id="schedule-end" onchange="saveAdsetSettings()"></select>
+      </div>
+    </div>
+
+    <div class="field-grp" style="margin-top:14px;">
+      <label class="field-label">Campaign Name Format</label>
+      <div class="fmt-help">Use <code>{name}</code> <code>{type}</code> <code>{copy}</code> <code>{title}</code> <code>{date}</code> <code>{audience}</code> <code>{age}</code> <code>{gender}</code>. The format for the selected destination is used.</div>
+      <div class="fmt-row active" id="fmt-row-messenger">
+        <label for="fmt-messenger">Messenger Only</label>
+        <input type="text" id="fmt-messenger" maxlength="200" oninput="onNameFormatInput()">
+      </div>
+      <div class="fmt-row" id="fmt-row-whatsapp">
+        <label for="fmt-whatsapp">WhatsApp Only</label>
+        <input type="text" id="fmt-whatsapp" maxlength="200" oninput="onNameFormatInput()">
+      </div>
+      <div class="fmt-row" id="fmt-row-instagram">
+        <label for="fmt-instagram">IG Only</label>
+        <input type="text" id="fmt-instagram" maxlength="200" oninput="onNameFormatInput()">
+      </div>
+      <div class="fmt-row" id="fmt-row-both">
+        <label for="fmt-both">Messenger &amp; WhatsApp</label>
+        <input type="text" id="fmt-both" maxlength="200" oninput="onNameFormatInput()">
+      </div>
+      <div class="fmt-preview">Preview: <code id="fmt-preview"></code></div>
+    </div>
+  </div>
+
+  <!-- ── Step 2: Upload Assets ── -->
+  <div class="card glass">
+    <div class="sec-head">
+      <span class="step-badge">2</span>
+      <div>
+        <div class="sec-title">Upload Assets</div>
+        <div class="sec-sub">Images or videos — Claude reads the title automatically</div>
+      </div>
+    </div>
+
+    <div class="same-toggle-strip" id="same-toggle" onclick="toggleSameForAll()" style="margin-bottom:15px;">
+      <div class="toggle-pill"></div>
+      <div>
+        <div class="toggle-label">Use same copy &amp; keywords for ALL ads</div>
+        <div class="toggle-sub">Off — each card below has its own copy &amp; keyword selection</div>
+      </div>
+    </div>
+
+    <div id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <input type="file" id="file-input" multiple accept="image/*,video/mp4,video/quicktime,video/mov" onchange="onFileSelect(event)">
+      <div class="dz-icon"></div>
+      <div class="dz-title">Drop images or videos here, or click to browse</div>
+      <div class="dz-sub">JPG · PNG · WebP · MP4 · MOV &nbsp;·&nbsp; 每支视频最多 4 GB</div>
+    </div>
+
+    <div id="img-grid"></div>
+    <div id="img-count">已选 0 个文件</div>
+  </div>
+
+  <!-- ── Global Copy (same-for-all) ── -->
+  <div class="card glass" id="global-copy-card" style="display:none;">
+    <div class="sec-head">
+      <span class="step-badge">3</span>
+      <div>
+        <div class="sec-title">Ad Copywriting <span style="font-size:12px;font-weight:400;color:var(--t3);">(shared for all ads)</span></div>
+      </div>
+    </div>
+    <div class="copy-tabs">
+      <button class="btn btn-ghost" id="tab-library-btn" onclick="switchCopyTab('library')" style="border-color:var(--accent);color:var(--accent);">From Library</button>
+      <button class="btn btn-ghost" id="tab-custom-btn" onclick="switchCopyTab('custom')">Custom</button>
+    </div>
+    <div id="copy-library-panel">
+      <div class="copy-list" id="copy-list">
+        <div style="color:var(--muted);font-size:12px;padding:14px 0;">Loading copies…</div>
+      </div>
+    </div>
+    <div id="copy-custom-panel" style="display:none;">
+      <label class="field-label">Type your ad copy:</label>
+      <textarea id="custom-copy" placeholder="Write your ad copy here…" oninput="updateSummary()"></textarea>
+      <div class="save-row">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="useOnly(this)">Use only</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="saveSharedCopy(this)">Save to library</button>
+        <span class="save-note"></span>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <label class="field-label" for="shared-headline-sel">Headline <span style="text-transform:none;letter-spacing:0;font-weight:400;">(optional, used for all ads)</span></label>
+      <select id="shared-headline-sel" onchange="onSharedHeadlineChange()">
+        <option value="">— no headline —</option>
+        <option value="__custom__">Custom…</option>
+      </select>
+      <div id="shared-headline-custom" style="display:none;margin-top:8px;">
+        <input type="text" id="shared-headline" maxlength="100" placeholder="Type headline here…">
+        <div class="save-row">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="useOnly(this)">Use only</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="saveSharedHeadline(this)">Save to library</button>
+          <span class="save-note"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Global Keywords (same-for-all) ── -->
+  <div class="card glass" id="global-kw-card" style="display:none;">
+    <div class="sec-head">
+      <span class="step-badge">4</span>
+      <div>
+        <div class="sec-title">Include <span style="font-size:12px;font-weight:400;color:var(--t3);">(keyword groups or saved LAA · pick one or more)</span></div>
+      </div>
+    </div>
+    <div class="pick-chips ind-kw-chips" style="margin-bottom:8px;"></div>
+    <button type="button" class="ind-add-sel pick-dd ind-kw-add" onclick="openPickMenu(this, onCardKwAdd)">＋ Add include…</button>
+    <div class="field-grp" style="margin-top:16px;">
+      <label class="field-label">Exclude <span style="text-transform:none;letter-spacing:0;font-weight:400;">(optional · name becomes "{include} exc {audience}" · manage in Copy Library → Audiences)</span></label>
+      <div class="pick-chips ind-excl-chips" style="margin-bottom:8px;"></div>
+      <button type="button" class="ind-add-sel pick-dd ind-excl-add" onclick="openPickMenu(this, onCardExclAdd)">＋ Add exclusion…</button>
+    </div>
+  </div>
+
+  <!-- ── Message template (detected from existing ads) ── -->
+  <div class="card glass" id="tpl-detect-row" style="display:none;">
+    <div class="sec-head">
+      <span class="step-badge">5</span>
+      <div>
+        <div class="sec-title">Message Template</div>
+        <div class="sec-sub">Detected from this account&#39;s existing ads — pick the one to use for this batch</div>
+      </div>
+    </div>
+    <div id="tpl-detect-list" class="tpl-list"></div>
+  </div>
+
+  <!-- ── Progress ── -->
+  <div class="card glass" id="progress-section">
+    <div class="sec-head">
+      <span class="step-badge" style="background:var(--green);">✓</span>
+      <div>
+        <div class="sec-title">Progress</div>
+        <div class="sec-sub" id="progress-label">Starting…</div>
+      </div>
+    </div>
+    <div class="prog-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+    <div class="result-list" id="result-list"></div>
+    <div id="done-msg"></div>
+  </div>
+
+</main>
+
+<!-- ── Bottom action bar ── -->
+<div id="summary-bar">
+  <div id="summary-text">Upload images and configure settings above.</div>
+  <button id="submit-btn" onclick="submitBulk()" disabled title="Ad sets and ads are created ON, campaigns OFF: nothing spends until you turn the campaign on in Ads Manager">Create Ads (Campaign Off)</button>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const uploadedImages = [];
+let submittedIds = [];   // media ids sent in the running Create job
+let   selectedCopyId = null;
+let   copyMode       = 'library';
+let   sameForAll     = false;
+let   currentJobId   = null;
+let   pollTimer      = null;
+let   allCopies      = [];
+let   allHeadlines   = [];
+let   allKwGroups    = [];
+let   currentAdType  = 'normal';
+let   currentTemplate = 'normal';
+
+const STRENGTH_ACCOUNT_ID = null;
+
+function setAdType(type) {
+  currentAdType = type;
+  document.getElementById('adtype-normal').classList.toggle('active', type === 'normal');
+  document.getElementById('adtype-retarget').classList.toggle('active', type === 'retarget');
+  globalCard().dataset.kw = '[]';
+  loadKeywords();
+}
+
+function setTemplate(type) {
+  currentTemplate = type;
+  document.getElementById('tpl-normal').classList.toggle('active', type === 'normal');
+  document.getElementById('tpl-retarget').classList.toggle('active', type === 'retarget');
+}
+
+// ── Date / name helpers ────────────────────────────────────────────────────
+function todayDDMMYYYY() {
+  const d = new Date();
+  return String(d.getDate()).padStart(2,'0') + String(d.getMonth()+1).padStart(2,'0') + d.getFullYear();
+}
+const CHANNEL_LABELS = { messenger: '🔵Messenger', whatsapp: '🟢WS', both: '🔵Messenger & 🟢WS', instagram: '🟣IG' };
+function defaultNameFormat(dest) {
+  return `{name} - ${CHANNEL_LABELS[dest]} - {type} - {copy} - {title} - {date} - {age} - {audience} - {gender}`;
+}
+const NAME_FORMAT_KEY = 'bulk_name_formats_v3';
+function nameFormatFor(dest) {
+  const v = document.getElementById('fmt-' + dest).value.trim();
+  return v || defaultNameFormat(dest);
+}
+// split mode uses the Messenger format first and the WhatsApp format for its second pass
+function passDests() { return selectedDest === 'split' ? ['messenger', 'whatsapp'] : [selectedDest]; }
+function currentNameFormat() { return nameFormatFor(passDests()[0]); }
+function audienceFor(imageId) {
+  const card = !sameForAll && imageId ? document.querySelector(`.img-card[data-id="${imageId}"]`) : null;
+  const ids = getCardKwIds(card || globalCard());
+  const excl = getCardExcl(card || globalCard());
+  const names = ids
+    .map(incLabel)
+    .filter(Boolean)
+    .map(l => l.replace(/\s*\(.*?\)\s*$/, '').trim() + exclSuffix(excl));
+  return names.join(' + ') || '(Audience)';
+}
+function copyLabel(c) {
+  return (c && (c.name || c.copy.replace(/\s+/g, ' ').trim().slice(0, 12))) || '';
+}
+function copyNameFor(imageId) {
+  if (sameForAll || !imageId) {
+    if (copyMode === 'custom') return 'Custom';
+    return copyLabel(allCopies.find(c => c.id === selectedCopyId)) || '(Copy)';
+  }
+  const card = document.querySelector(`.img-card[data-id="${imageId}"]`);
+  const sel = card && card.querySelector('.ind-copy-sel:not(.ind-headline-sel)');
+  if (!sel || !sel.value) return '(Copy)';
+  if (sel.value === '__custom__') return 'Custom';
+  return copyLabel(allCopies.find(c => c.id === sel.value)) || '(Copy)';
+}
+function buildCampName(title, mediaType, imageId) {
+  return passDests().map(d => buildCampNameFor(d, title, mediaType, imageId)).join('\n');
+}
+function buildCampNameFor(dest, title, mediaType, imageId) {
+  const uploader = (document.getElementById('uploader-name').value.trim() || '(名字)');
+  const typeLabel = (mediaType || 'image').startsWith('video') ? 'Video' : '单图';
+  return nameFormatFor(dest)
+    .split('{name}').join(uploader)
+    .split('{date}').join(todayDDMMYYYY())
+    .split('{type}').join(typeLabel)
+    .split('{title}').join(title)
+    .split('{copy}').join(copyNameFor(imageId))
+    .split('{audience}').join(audienceFor(imageId))
+    .split('{age}').join(ageLabel())
+    .split('{gender}').join(genderLabel());
+}
+// ── Ad set settings: location, age, schedule ───────────────────────────────
+const ADSET_SETTINGS_KEY = 'bulk_adset_settings_v1';
+let ACCOUNT_COUNTRY = {};   // filled from /api/bulk/accounts (ACCOUNT_COUNTRIES in backend/.env)
+function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function initAdsetSettings() {
+  const ageOpts = Array.from({length: 48}, (_, i) => i + 18)
+    .map(a => `<option value="${a}">${a === 65 ? '65+' : a}</option>`).join('');
+  document.getElementById('age-min').innerHTML = ageOpts;
+  document.getElementById('age-max').innerHTML = ageOpts;
+  const times = Array.from({length: 49}, (_, i) => i * 30);
+  document.getElementById('schedule-start').innerHTML = times.slice(0, -1).map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
+  document.getElementById('schedule-end').innerHTML = times.slice(1).map(m => `<option value="${hhmm(m)}">${m === 1440 ? '24:00 (midnight)' : hhmm(m)}</option>`).join('');
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(ADSET_SETTINGS_KEY)) || {}; } catch (e) {}
+  document.getElementById('age-min').value = s.age_min || 35;
+  document.getElementById('age-max').value = s.age_max || 65;
+  document.getElementById('gender').value = s.gender || 'all';
+  document.getElementById('schedule-on').checked = true;   // on by default every time the page opens
+  document.getElementById('schedule-start').value = s.schedule_start || '05:00';
+  document.getElementById('schedule-end').value = s.schedule_end || '24:00';
+  document.getElementById('schedule-mode').value = s.schedule_mode || 'business_hours';
+  onScheduleToggle(true);
+}
+function defaultCountryForAccount() {
+  return ACCOUNT_COUNTRY[currentAccountId()] || 'MY';
+}
+function onAgeChange(which) {
+  const mn = document.getElementById('age-min'), mx = document.getElementById('age-max');
+  if (+mn.value > +mx.value) (which === 'min' ? mx : mn).value = (which === 'min' ? mn : mx).value;
+  saveAdsetSettings();
+  refreshCampaignPreviews();
+}
+function onScheduleToggle(silent) {
+  const on = document.getElementById('schedule-on').checked;
+  const mode = document.getElementById('schedule-mode').value;
+  document.getElementById('schedule-mode').style.display = on ? '' : 'none';
+  document.getElementById('schedule-times').style.display = on && mode === 'custom' ? 'flex' : 'none';
+  if (!silent) saveAdsetSettings();
+}
+function genderLabel() {
+  return { male: 'Male', female: 'Female' }[document.getElementById('gender').value] || 'ALL';
+}
+function ageLabel() {
+  return `${document.getElementById('age-min').value}-${document.getElementById('age-max').value}`;
+}
+function adsetSettingsPayload() {
+  return {
+    country: document.getElementById('target-country').value,
+    age_min: +document.getElementById('age-min').value,
+    age_max: +document.getElementById('age-max').value,
+    gender: document.getElementById('gender').value,
+    schedule_enabled: document.getElementById('schedule-on').checked,
+    schedule_mode: document.getElementById('schedule-mode').value,
+    schedule_start: document.getElementById('schedule-start').value,
+    schedule_end: document.getElementById('schedule-end').value,
+  };
+}
+function saveAdsetSettings() {
+  const p = adsetSettingsPayload();
+  delete p.country;   // location follows the ad account
+  localStorage.setItem(ADSET_SETTINGS_KEY, JSON.stringify(p));
+}
+function loadNameFormats() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(NAME_FORMAT_KEY)) || {}; } catch (e) {}
+  ['messenger','whatsapp','both','instagram'].forEach(d => {
+    // older saved formats had the age written in; switch them to {age}
+    document.getElementById('fmt-' + d).value = (saved[d] || defaultNameFormat(d)).replace(/ - \d{2}-\d{2}\+? - /, ' - {age} - ')
+      .replace(/ - Message - \{type\}/, ' - {type}')   // "Message" segment dropped from the format
+      .replace(/ - ALL$/, ' - {gender}');   // the last "ALL" is the gender
+  });
+}
+function onNameFormatInput() {
+  const saved = {};
+  ['messenger','whatsapp','both','instagram'].forEach(d => { saved[d] = document.getElementById('fmt-' + d).value; });
+  localStorage.setItem(NAME_FORMAT_KEY, JSON.stringify(saved));
+  refreshCampaignPreviews();
+}
+function refreshCampaignPreviews() {
+  updateSummary();
+}
+function paintCampaignPreviews() {
+  document.getElementById('fmt-preview').textContent = buildCampName('0810单图2', 'image');
+  uploadedImages.forEach(img => {
+    const el = document.querySelector(`.camp-preview[data-id="${img.id}"]`);
+    if (el) el.textContent = buildCampName(img.title, img.media_type, img.id);
+  });
+}
+function escAttr(s) {
+  return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+// ── Destination picker ─────────────────────────────────────────────────────
+let selectedDest = 'messenger';
+
+function setDest(dest) {
+  setTimeout(() => { if (typeof renderTemplates === 'function') renderTemplates(); }, 0);
+  selectedDest = dest;
+  ['messenger','whatsapp','both','instagram','split'].forEach(d => {
+    document.getElementById('dest-' + d).classList.toggle('active', d === dest);
+  });
+  ['messenger','whatsapp','both','instagram'].forEach(d => {
+    document.getElementById('fmt-row-' + d).classList.toggle('active', passDests().includes(d));
+  });
+  refreshCampaignPreviews();
+}
+
+// ── Same-for-all toggle ────────────────────────────────────────────────────
+function toggleSameForAll() {
+  sameForAll = !sameForAll;
+  const strip = document.getElementById('same-toggle');
+  strip.classList.toggle('on', sameForAll);
+  strip.querySelector('.toggle-sub').textContent = sameForAll
+    ? 'On — all ads will share the same copy & keywords (set below)'
+    : 'Off — each card below has its own copy & keyword selection';
+
+  document.getElementById('global-copy-card').style.display = sameForAll ? '' : 'none';
+  document.getElementById('global-kw-card').style.display   = sameForAll ? '' : 'none';
+
+  document.querySelectorAll('.ind-panel').forEach(p => {
+    p.style.display = sameForAll ? 'none' : '';
+  });
+
+  updateSummary();
+}
+
+// ── Per-card individual panel ──────────────────────────────────────────────
+function buildIndPanel() {
+  const copyOpts = allCopies.map(c =>
+    `<option value="${c.id}" data-copy="${escAttr(c.copy)}">${escAttr(copyLabel(c))}</option>`
+  ).join('');
+  const headlineOpts = allHeadlines.map(h =>
+    `<option value="${h.id}" data-headline="${escAttr(h.headline)}">${escAttr(h.name || h.headline)}</option>`
+  ).join('');
+
+  return `
+    <div class="ind-panel" style="${sameForAll ? 'display:none' : ''}">
+      <div class="ind-copy-col">
+        <div class="ind-section-label">Copy</div>
+        <select class="ind-copy-sel" onchange="onIndCopyChange(this)">
+          <option value="">— select copy —</option>
+          ${copyOpts}
+          <option value="__custom__">Custom…</option>
+        </select>
+        <textarea class="ind-copy-ta" placeholder="Type custom copy here…" oninput="updateSummary()" style="display:none;"></textarea>
+        <div class="save-row ind-copy-save" style="display:none;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="useOnly(this)">Use only</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="saveCardItem(this,'copy')">Save to library</button>
+          <span class="save-note"></span>
+        </div>
+        <div class="ind-section-label" style="margin-top:8px;">Headline</div>
+        <select class="ind-copy-sel ind-headline-sel" onchange="onIndHeadlineChange(this)">
+          <option value="">— no headline —</option>
+          ${headlineOpts}
+          <option value="__custom__">Custom…</option>
+        </select>
+        <input type="text" class="ind-headline" maxlength="100" placeholder="Type headline here…" style="display:none;">
+        <div class="save-row ind-headline-save" style="display:none;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="useOnly(this)">Use only</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="saveCardItem(this,'headline')">Save to library</button>
+          <span class="save-note"></span>
+        </div>
+      </div>
+      <div class="ind-kw-col">
+        <div class="ind-section-label">Include</div>
+        <div class="pick-chips ind-kw-chips"></div>
+        <button type="button" class="ind-add-sel pick-dd ind-kw-add" onclick="openPickMenu(this, onCardKwAdd)">＋ Add include…</button>
+        <div class="ind-section-label" style="margin-top:8px;">Exclude <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--t3);">optional</span></div>
+        <div class="pick-chips ind-excl-chips"></div>
+        <button type="button" class="ind-add-sel pick-dd ind-excl-add" onclick="openPickMenu(this, onCardExclAdd)">＋ Add exclusion…</button>
+        <div class="ind-status"></div>
+      </div>
+    </div>`;
+}
+
+// Per-card keyword groups / exclusions live in card.dataset (JSON id lists), so
+// rebuilding a panel or reloading the lists never loses what was picked.
+function cardList(card, key) { try { return JSON.parse(card.dataset[key] || '[]'); } catch (e) { return []; } }
+function setCardList(card, key, ids) { card.dataset[key] = JSON.stringify(ids); renderCardPicks(card); refreshCampaignPreviews(); }
+// Include = keyword groups + saved LAA audiences; Exclude = other saved audiences.
+// Options and chips are sorted by name (numbers by value), not the order you clicked.
+const byName = (x, y) => x.label.localeCompare(y.label, undefined, { numeric: true, sensitivity: 'base' });
+function includeOptions() {
+  return [...allKwGroups.map(k => ({ id: String(k.id), label: k.label, tag: k.custom ? ' · Mine' : '' })),
+          ...exclAudiences.filter(a => a.kind === 'include').map(a => ({ id: a.id, label: a.name, tag: ' · LAA', title: audNames(a) }))].sort(byName);
+}
+function excludeOptions() {
+  return exclAudiences.filter(a => a.kind !== 'include').map(a => ({ id: a.id, label: a.name, title: audNames(a) })).sort(byName);
+}
+function incLabel(id) { const o = includeOptions().find(x => x.id === String(id)); return o ? o.label : ''; }
+function orderedPicks(ids, opts) { return opts.filter(o => ids.includes(o.id)); }
+function globalCard() { return document.getElementById('global-kw-card'); }
+function pickRoot(card) { return card.id === 'global-kw-card' ? card : card.querySelector('.ind-panel'); }
+function renderCardPicks(card) {
+  const root = pickRoot(card);
+  if (!root) return;
+  const inc = includeOptions(), exc = excludeOptions();
+  const kwIds = getCardKwIds(card);
+  root.querySelector('.ind-kw-chips').innerHTML = orderedPicks(kwIds, inc).map(o =>
+    `<span class="pick-chip" title="${escAttr(o.title || '')}">${escAttr(o.label)}<button type="button" title="Remove" onclick="removeCardPick(this,'kw','${o.id}')">×</button></span>`).join('');
+  root.querySelector('.ind-kw-add')._opts = [
+    ...inc.filter(o => !kwIds.includes(o.id)).map(o => ({ value: o.id, label: o.label + o.tag })),
+    { value: '__new__', label: '＋ Create new keyword group…', action: true },
+    { value: '__newaud__', label: '＋ Create new LAA audience…', action: true }];
+  const exIds = cardList(card, 'excl').filter(id => exc.some(o => o.id === id));
+  root.querySelector('.ind-excl-chips').innerHTML = orderedPicks(exIds, exc).map(o =>
+    `<span class="pick-chip excl" title="${escAttr(o.title)}">exc ${escAttr(o.label)}<button type="button" title="Remove" onclick="removeCardPick(this,'excl','${o.id}')">×</button></span>`).join('');
+  root.querySelector('.ind-excl-add')._opts = [
+    ...exc.filter(o => !exIds.includes(o.id)).map(o => ({ value: o.id, label: o.label })),
+    { value: '__new__', label: '＋ Create new audience…', action: true }];
+}
+
+// Page-drawn dropdown: the native <select> popup on macOS overflows the window on
+// long lists and can't scroll back up, so this list stays inside the window and scrolls.
+function closePickMenu() {
+  const m = document.getElementById('pick-menu');
+  if (m) { m.remove(); document.removeEventListener('mousedown', pickMenuOutside, true); window.removeEventListener('resize', closePickMenu); window.removeEventListener('scroll', pickMenuScroll, true); }
+}
+function pickMenuOutside(e) { const m = document.getElementById('pick-menu'); if (m && !m.contains(e.target) && !e.target.closest('.pick-dd')) closePickMenu(); }
+function pickMenuScroll(e) { const m = document.getElementById('pick-menu'); if (m && !m.contains(e.target)) closePickMenu(); }
+function openPickMenu(btn, handler) {
+  const wasOpen = document.getElementById('pick-menu');
+  const same = wasOpen && wasOpen._btn === btn;
+  closePickMenu();
+  if (same) return;
+  const opts = btn._opts || [];
+  const m = document.createElement('div');
+  m.id = 'pick-menu'; m._btn = btn;
+  const many = opts.filter(o => !o.action).length > 8;
+  m.innerHTML = (many ? '<input class="pick-menu-q" placeholder="搜索…" autocomplete="off">' : '') + '<div class="pick-menu-list"></div>';
+  document.body.appendChild(m);
+  const list = m.querySelector('.pick-menu-list');
+  const paint = q => {
+    const w = (q || '').trim().toLowerCase();
+    const shown = opts.filter(o => o.action || !w || o.label.toLowerCase().includes(w));
+    list.innerHTML = shown.map((o, i) => `<div class="pick-menu-item${o.action ? ' act' : ''}" data-i="${opts.indexOf(o)}">${escAttr(o.label)}</div>`).join('')
+      || '<div class="pick-menu-empty">Nothing to add</div>';
+  };
+  paint('');
+  list.addEventListener('click', e => {
+    const it = e.target.closest('.pick-menu-item'); if (!it) return;
+    const o = opts[+it.dataset.i];
+    closePickMenu();
+    btn.value = o.value; handler(btn);
+  });
+  const q = m.querySelector('.pick-menu-q');
+  if (q) { q.addEventListener('input', () => paint(q.value)); q.addEventListener('keydown', e => { if (e.key === 'Escape') closePickMenu(); if (e.key === 'Enter') { const f = list.querySelector('.pick-menu-item:not(.act)'); if (f) f.click(); } }); }
+  // place it: below the button if there is room, else above; never taller than the space
+  const r = btn.getBoundingClientRect(), gap = 6, pad = 12;
+  const below = window.innerHeight - r.bottom - gap - pad, above = r.top - gap - pad;
+  const down = below >= 260 || below >= above;
+  m.style.left = Math.max(pad, Math.min(r.left, window.innerWidth - Math.max(r.width, 260) - pad)) + 'px';
+  m.style.width = Math.max(r.width, 260) + 'px';
+  m.style.maxHeight = Math.max(160, down ? below : above) + 'px';
+  if (down) m.style.top = (r.bottom + gap) + 'px'; else m.style.bottom = (window.innerHeight - r.top + gap) + 'px';
+  document.addEventListener('mousedown', pickMenuOutside, true);
+  window.addEventListener('resize', closePickMenu);
+  window.addEventListener('scroll', pickMenuScroll, true);
+  if (q) q.focus();
+}
+function savedAud(id) { return exclAudiences.find(a => a.id === id); }
+function audNames(a) { return (a.audiences || []).map(x => x.name).join('\n'); }
+function onCardExclAdd(sel) {
+  const card = sel.closest('.img-card, #global-kw-card'), v = sel.value;
+  sel.value = '';
+  if (!v) return;
+  dupNewTarget = null;
+  if (v === '__new__') { audTargetCard = card; openAudModal(); return; }
+  setCardList(card, 'excl', [...cardList(card, 'excl'), v]);
+}
+function renderAllCardPicks() { renderCardPicks(globalCard()); document.querySelectorAll('#img-grid .img-card').forEach(renderCardPicks); }
+function removeCardPick(btn, key, id) {
+  const card = btn.closest('.img-card, #global-kw-card');
+  setCardList(card, key, cardList(card, key).filter(x => String(x) !== String(id)));
+}
+let kwTargetCard = null;   // card that asked for "Create new keyword group"
+function onCardKwAdd(sel) {
+  const card = sel.closest('.img-card, #global-kw-card'), v = sel.value;
+  sel.value = '';
+  if (!v) return;
+  dupNewTarget = null;
+  if (v === '__new__') { kwTargetCard = card; openKwModal(); return; }
+  if (v === '__newaud__') { audTargetCard = card; openAudModal(); return; }
+  setCardList(card, 'kw', [...cardList(card, 'kw'), v]);
+}
+
+function refreshIndPanels() {
+  document.querySelectorAll('.ind-panel').forEach(oldPanel => {
+    const card = oldPanel.closest('.img-card');
+    // keep this card's copy / headline choices across the rebuild
+    const keep = [...oldPanel.querySelectorAll('select.ind-copy-sel, textarea, input')].map(el => el.value);
+    const tmp  = document.createElement('div');
+    tmp.innerHTML = buildIndPanel();
+    const panel = tmp.firstElementChild;
+    card.replaceChild(panel, oldPanel);
+    [...panel.querySelectorAll('select.ind-copy-sel, textarea, input')].forEach((el, n) => {
+      if (keep[n] === undefined) return;
+      if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === keep[n])) return;
+      el.value = keep[n];
+    });
+    const cs = panel.querySelector('.ind-copy-sel:not(.ind-headline-sel)'), hs = panel.querySelector('.ind-headline-sel');
+    if (cs && cs.value === '__custom__') { panel.querySelector('.ind-copy-ta').style.display = 'block'; panel.querySelector('.ind-copy-save').style.display = 'flex'; }
+    if (hs && hs.value === '__custom__') onIndHeadlineChange(hs);
+    renderCardPicks(card);
+  });
+}
+
+function onIndHeadlineChange(sel) {
+  const panel = sel.closest('.ind-panel');
+  const custom = sel.value === '__custom__';
+  panel.querySelector('.ind-headline').style.display = custom ? 'block' : 'none';
+  panel.querySelector('.ind-headline-save').style.display = custom ? 'flex' : 'none';
+  if (custom) panel.querySelector('.ind-headline').focus();
+}
+function getCardHeadline(card) {
+  const sel = card.querySelector('.ind-headline-sel');
+  if (!sel || !sel.value) return '';
+  if (sel.value === '__custom__') return card.querySelector('.ind-headline').value.trim();
+  const opt = sel.querySelector(`option[value="${sel.value}"]`);
+  return opt ? opt.dataset.headline || '' : '';
+}
+
+function onIndCopyChange(sel) {
+  const ta = sel.closest('.ind-panel').querySelector('.ind-copy-ta');
+  ta.style.display = sel.value === '__custom__' ? 'block' : 'none';
+  sel.closest('.ind-panel').querySelector('.ind-copy-save').style.display = sel.value === '__custom__' ? 'flex' : 'none';
+  if (sel.value === '__custom__') ta.focus();
+  updateSummary();
+}
+
+// ── Drag & drop ────────────────────────────────────────────────────────────
+function onDragOver(e)  { e.preventDefault(); document.getElementById('drop-zone').classList.add('dragover'); }
+function onDragLeave(e) { document.getElementById('drop-zone').classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dragover');
+  uploadFiles([...e.dataTransfer.files]);
+}
+function onFileSelect(e) { uploadFiles([...e.target.files]); e.target.value=''; }
+
+async function uploadFiles(files) {
+  for (const file of files) {
+    const isVideo = file.type.startsWith('video/');
+    if (!file.type.startsWith('image/') && !isVideo) continue;
+    const tempId = 'tmp_' + Math.random().toString(36).slice(2);
+    const card   = addCardPlaceholder(tempId, file.name, isVideo);
+
+    try {
+      const pp = card.querySelector('.pre-prog');
+      const data = await uploadToTool(file, pct => paintPre(pp, { status: 'local', pct }));
+
+      uploadedImages.push(data);
+      card.classList.remove('uploading');
+      const videoEl = card.querySelector('video');
+      const imgEl   = card.querySelector('img');
+      if (isVideo && videoEl) videoEl.src = data.url;
+      else if (imgEl)         imgEl.src   = data.url;
+      card.dataset.id = data.id;
+      if (isVideo) { pp.dataset.pre = data.id; startPreupload(data.id); } else pp.style.display = 'none';
+
+      const inp = card.querySelector('.img-title-input');
+      inp.value = data.title;
+      inp.dataset.id = data.id;
+
+      const prev = card.querySelector('.camp-preview');
+      prev.dataset.id = data.id;
+      prev.textContent = buildCampName(data.title, data.media_type, data.id);
+
+      const total = uploadedImages.length;
+      document.getElementById('img-count').textContent = `已选 ${total} 个文件`;
+    } catch (err) {
+      card.remove();
+      alert('上传失败：' + err.message);
+    }
+    updateSummary();
+  }
+}
+
+function addCardPlaceholder(tempId, name, isVideo=false) {
+  const grid = document.getElementById('img-grid');
+  const div  = document.createElement('div');
+  div.className  = 'img-card uploading';
+  div.dataset.id = tempId;
+
+  const mediaBadge = isVideo
+    ? `<div class="media-badge">▶ VIDEO</div>`
+    : '';
+  const mediaEl = isVideo
+    ? `<video src="" style="width:84px;height:84px;object-fit:cover;display:block;" muted playsinline></video>`
+    : `<img src="" alt="${name}" style="width:84px;height:84px;object-fit:cover;display:block;">`;
+
+  div.innerHTML = `
+    <div class="card-row">
+      <div class="card-thumb">
+        ${mediaEl}
+        ${mediaBadge}
+        <button class="remove" onclick="removeImage(this)">✕</button>
+      </div>
+      <div class="card-meta-col">
+        <div class="card-fname">${name}</div>
+        <input class="img-title-input" type="text" placeholder="Title (edit if needed)" oninput="onTitleChange(this)">
+        <div class="camp-preview"></div>
+        <div class="pre-prog" style="display:none"><div class="pre-bar"><i></i></div><span class="pre-txt"></span></div>
+      </div>
+    </div>
+    ${buildIndPanel()}`;
+  grid.appendChild(div);
+  renderCardPicks(div);
+  return div;
+}
+
+function onTitleChange(inp) {
+  const id  = inp.dataset.id;
+  const img = uploadedImages.find(i => i.id === id);
+  if (img) {
+    img.title = inp.value.trim() || img.title;
+    const prev = inp.closest('.img-card').querySelector('.camp-preview');
+    if (prev) prev.textContent = buildCampName(img.title, img.media_type, img.id);
+  }
+}
+
+function removeImage(btn) {
+  const card = btn.closest('.img-card');
+  const id   = card.dataset.id;
+  const idx  = uploadedImages.findIndex(i => i.id === id);
+  if (idx !== -1) uploadedImages.splice(idx, 1);
+  card.remove();
+  document.getElementById('img-count').textContent = `已选 ${uploadedImages.length} 个文件`;
+  updateSummary();
+}
+
+// After a Create job: drop the files whose ads all got built, keep any with an error so they can be retried.
+// Files added while the job was running are not touched.
+function clearCreatedMedia(results) {
+  const bad = new Set(results.filter(r => r.status !== 'created').map(r => r.image_id));
+  const ok = new Set(results.filter(r => r.status === 'created').map(r => r.image_id));
+  const gone = submittedIds.filter(id => ok.has(id) && !bad.has(id));
+  submittedIds = [];
+  if (!gone.length) return;
+  for (const id of gone) {
+    const idx = uploadedImages.findIndex(i => i.id === id);
+    if (idx !== -1) uploadedImages.splice(idx, 1);
+    document.querySelector(`#img-grid .img-card[data-id="${id}"]`)?.remove();
+    delete preState[id];
+  }
+  document.getElementById('img-count').textContent = `已选 ${uploadedImages.length} 个文件`;
+  const msg = document.getElementById('done-msg');
+  msg.insertAdjacentHTML('beforeend', `<div style="margin-top:6px">已经清掉建好的 ${gone.length} 个图片 / 视频${bad.size ? '，失败的留着可以再试' : ''}，可以直接上新的一批。</div>`);
+  fetch('/api/bulk/cleanup?ids=' + encodeURIComponent(gone.join(',')), { method: 'DELETE' });
+  updateSummary();
+}
+
+// ── Per-card data helpers ──────────────────────────────────────────────────
+function getCardCopy(card) {
+  const sel = card.querySelector('.ind-copy-sel');
+  if (!sel) return '';
+  if (sel.value === '__custom__') return card.querySelector('.ind-copy-ta').value.trim();
+  if (sel.value) {
+    const opt = sel.querySelector(`option[value="${sel.value}"]`);
+    return opt ? opt.dataset.copy || '' : '';
+  }
+  return '';
+}
+function getCardKwIds(card) {
+  const inc = includeOptions();
+  return orderedPicks(cardList(card, 'kw').map(String), inc).map(o => o.id);
+}
+function expandSaved(ids) {
+  return ids.map(savedAud).filter(Boolean).flatMap(a => a.audiences.map(x => ({ id: x.id, label: a.name })));
+}
+function getCardExcl(card) {
+  return expandSaved(orderedPicks(cardList(card, 'excl'), excludeOptions()).map(o => o.id));
+}
+
+// ── Copy tab ───────────────────────────────────────────────────────────────
+function switchCopyTab(tab) {
+  copyMode = tab;
+  document.getElementById('copy-library-panel').style.display = tab==='library' ? '' : 'none';
+  document.getElementById('copy-custom-panel').style.display  = tab==='custom'  ? '' : 'none';
+  document.getElementById('tab-library-btn').style.cssText = tab==='library'
+    ? 'border-color:var(--accent);color:var(--accent);' : '';
+  document.getElementById('tab-custom-btn').style.cssText  = tab==='custom'
+    ? 'border-color:var(--accent);color:var(--accent);' : '';
+  updateSummary();
+}
+
+const ACCOUNT_COPY_SOURCE = {};
+
+function currentAccountId() { return document.getElementById('account-select').value || ''; }
+async function loadCopies() {
+  const accountId = currentAccountId();
+  const res  = await fetch('/api/bulk/copies?account_id=' + encodeURIComponent(accountId));
+  const all  = await res.json();
+  const filterSource = ACCOUNT_COPY_SOURCE[accountId] || null;
+  allCopies = filterSource
+    ? all.filter(c => c.source === filterSource)
+    : all.filter(c => !Object.values(ACCOUNT_COPY_SOURCE).includes(c.source));
+  renderCopyList();
+  refreshIndPanels();
+}
+
+function renderCopyList() {
+  const list = document.getElementById('copy-list');
+  if (!allCopies.length) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:12px 0;">No copies in library. Use the Custom tab or add copies in Content Library.</div>';
+  } else {
+    list.innerHTML = allCopies.map(c => `
+      <div class="copy-item" data-id="${c.id}" data-full-copy="${escAttr(c.copy)}" onclick="selectCopy('${c.id}',this)">
+        <input type="radio" name="copy" value="${c.id}">
+        <div>
+          ${c.name ? `<div class="copy-name">${escAttr(c.name)}${c.account_id ? '' : ' <span class="unassigned-tag">未分配</span>'}</div>` : ''}
+          <div class="copy-text">${c.copy.slice(0,200)}${c.copy.length>200?'…':''}</div>
+          <div class="copy-meta">${c.source ? c.source + ' · ' : ''}${c.created_at.slice(0,10)} · ${c.copy.length} chars</div>
+        </div>
+      </div>`).join('');
+  }
+}
+
+// ── Headline library + save-to-library helpers ─────────────────────────────
+async function loadHeadlines() {
+  try {
+    const res = await fetch('/api/bulk/headlines?account_id=' + encodeURIComponent(currentAccountId()));
+    allHeadlines = res.ok ? await res.json() : [];
+  } catch (e) { allHeadlines = []; }
+  renderHeadlineSelect();
+  refreshIndPanels();
+}
+function renderHeadlineSelect() {
+  const sel = document.getElementById('shared-headline-sel');
+  const keep = sel.value;
+  sel.innerHTML = '<option value="">— no headline —</option>'
+    + allHeadlines.map(h => `<option value="${h.id}">${escAttr(h.name || h.headline)}${h.account_id ? '' : ' (未分配)'}</option>`).join('')
+    + '<option value="__custom__">Custom…</option>';
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+  onSharedHeadlineChange();
+}
+function onSharedHeadlineChange() {
+  const custom = document.getElementById('shared-headline-sel').value === '__custom__';
+  document.getElementById('shared-headline-custom').style.display = custom ? '' : 'none';
+}
+function getSharedHeadline() {
+  const v = document.getElementById('shared-headline-sel').value;
+  if (!v) return '';
+  if (v === '__custom__') return document.getElementById('shared-headline').value.trim();
+  return (allHeadlines.find(h => h.id === v) || {}).headline || '';
+}
+function useOnly(btn) {
+  const note = btn.parentElement.querySelector('.save-note');
+  note.textContent = '✓ Used for this batch only (not saved)';
+}
+function askName(kind, suggested) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'name-modal-ov';
+    ov.innerHTML = `<div class="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
+        <div class="name-modal-title" id="name-modal-title">存进${kind === 'copy' ? '文案' : '标题'}库</div>
+        <div class="name-modal-acct">只给这个账户用：${escAttr((s => s.options[s.selectedIndex]?.text || '')(document.getElementById('account-select')))}</div>
+        <label class="field-label" for="name-modal-input">名字</label>
+        <input type="text" id="name-modal-input" maxlength="60" placeholder="例如：双11 促销">
+        <div class="name-modal-btns">
+          <button type="button" class="btn btn-ghost" data-act="cancel">取消</button>
+          <button type="button" class="btn btn-ghost name-modal-save" data-act="save">存</button>
+        </div></div>`;
+    document.body.appendChild(ov);
+    const inp = ov.querySelector('input');
+    inp.value = suggested || '';
+    inp.focus(); inp.select();
+    const finish = v => { ov.remove(); resolve(v); };
+    const trySave = () => { const v = inp.value.trim(); if (v) finish(v); else inp.focus(); };
+    ov.addEventListener('click', e => {
+      if (e.target === ov || e.target.dataset.act === 'cancel') finish(null);
+      else if (e.target.dataset.act === 'save') trySave();
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); trySave(); }
+      if (e.key === 'Escape') finish(null);
+    });
+  });
+}
+function addCardOption(selector, item, dataKey, dataVal) {
+  document.querySelectorAll(selector).forEach(sel => {
+    const opt = document.createElement('option');
+    opt.value = item.id;
+    opt.dataset[dataKey] = dataVal;
+    opt.textContent = item.name;
+    sel.insertBefore(opt, sel.querySelector('option[value="__custom__"]'));
+  });
+}
+async function saveToLibrary(kind, text, noteEl) {
+  if (!text) { alert(kind === 'copy' ? 'Please type the copy first.' : 'Please type the headline first.'); return null; }
+  const name = await askName(kind, text.split('\n')[0].slice(0, 30));
+  if (name === null) return null;
+  const res = await fetch(kind === 'copy' ? '/api/bulk/copies' : '/api/bulk/headlines', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, text, account_id: currentAccountId() }),
+  });
+  if (!res.ok) { alert('Save failed (' + res.status + ')'); return null; }
+  const item = await res.json();
+  if (kind === 'copy') {
+    allCopies.unshift(item);
+    renderCopyList();
+    addCardOption('.ind-copy-sel:not(.ind-headline-sel)', item, 'copy', item.copy);
+  } else {
+    allHeadlines.unshift(item);
+    renderHeadlineSelect();
+    addCardOption('.ind-headline-sel', item, 'headline', item.headline);
+  }
+  if (noteEl) noteEl.textContent = `✓ 已存为「${name}」`;
+  return item;
+}
+async function saveSharedCopy(btn) {
+  const item = await saveToLibrary('copy', document.getElementById('custom-copy').value.trim(),
+                                   btn.parentElement.querySelector('.save-note'));
+  if (!item) return;
+  switchCopyTab('library');
+  const el = document.querySelector(`.copy-item[data-id="${item.id}"]`);
+  if (el) selectCopy(item.id, el);
+}
+async function saveSharedHeadline(btn) {
+  const item = await saveToLibrary('headline', document.getElementById('shared-headline').value.trim(),
+                                   btn.parentElement.querySelector('.save-note'));
+  if (!item) return;
+  document.getElementById('shared-headline-sel').value = item.id;
+  onSharedHeadlineChange();
+}
+async function saveCardItem(btn, kind) {
+  const panel = btn.closest('.ind-panel');
+  const field = panel.querySelector(kind === 'copy' ? '.ind-copy-ta' : '.ind-headline');
+  const note = btn.parentElement.querySelector('.save-note');
+  const item = await saveToLibrary(kind, field.value.trim(), note);
+  if (!item) return;
+  const sel = panel.querySelector(kind === 'copy' ? '.ind-copy-sel:not(.ind-headline-sel)' : '.ind-headline-sel');
+  sel.value = item.id;
+  if (kind === 'copy') onIndCopyChange(sel); else onIndHeadlineChange(sel);
+}
+
+function selectCopy(id, el) {
+  selectedCopyId = id;
+  document.querySelectorAll('.copy-item').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  el.querySelector('input[type=radio]').checked = true;
+  updateSummary();
+}
+
+let selectedTplRaw = '';
+let detectedTpls = [];
+let tplNamesAvailable = true;
+
+function renderTemplates() {
+  const row  = document.getElementById('tpl-detect-row');
+  const list = document.getElementById('tpl-detect-list');
+  const accountId = document.getElementById('account-select').value || '';
+  if (!accountId) { row.style.display = 'none'; return; }
+  row.style.display = '';
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const cards = [`<div role="button" tabindex="0" class="tpl-card ${selectedTplRaw === '' ? 'active' : ''}" onclick="pickTemplate(-1)" onkeydown="if(event.key==='Enter')pickTemplate(-1)">
+      <div class="tpl-name">Built-in default for this account</div>
+      <div class="tpl-meta">What the uploader has always used</div></div>`];
+  // Only templates with a name (saved in Copy Library, or named in Ads Manager)
+  detectedTpls.forEach((t, i) => {
+    if (!t.name) return;
+    cards.push(`<div role="button" tabindex="0" class="tpl-card ${selectedTplRaw === t.raw ? 'active' : ''}" onclick="pickTemplate(${i})" onkeydown="if(event.key==='Enter')pickTemplate(${i})" title="${esc(t.text || '')}">
+      <div class="tpl-name">${esc(t.name)}</div>
+      <div class="tpl-meta">${t.last_used ? '最后一次 ' + t.last_used.split('-').reverse().join('/') + ' · ' : ''}${t.ads} 个广告用过</div></div>`);
+  });
+  const unnamed = detectedTpls.filter(t => !t.name).length;
+  if (unnamed) {
+    cards.push(`<div class="tpl-note">${unnamed} template${unnamed === 1 ? '' : 's'} without a name hidden — name them in <a href="/copy-library#templates" style="color:var(--brand)">Copy Library → Message Templates</a>.</div>`);
+  }
+  list.innerHTML = cards.join('');
+}
+
+function pickTemplate(i) {
+  selectedTplRaw = i < 0 ? '' : detectedTpls[i].raw;
+  renderTemplates();
+}
+
+
+async function loadTemplates() {
+  const accountId = document.getElementById('account-select').value || '';
+  const list = document.getElementById('tpl-detect-list');
+  selectedTplRaw = ''; detectedTpls = [];
+  if (!accountId) { renderTemplates(); return; }
+  document.getElementById('tpl-detect-row').style.display = '';
+  list.innerHTML = '<div class="tpl-note">Detecting templates from existing ads…</div>';
+  try {
+    const res = await fetch('/api/bulk/message-templates?account_id=' + encodeURIComponent(accountId));
+    if (!res.ok) throw new Error(res.status);
+    const d = await res.json();
+    if (document.getElementById('account-select').value !== accountId) return;
+    detectedTpls = d.templates || [];
+    tplNamesAvailable = !!d.names_available;
+    renderTemplates();
+    if (!detectedTpls.length) list.insertAdjacentHTML('beforeend', '<div class="tpl-note">No templates found on this account&#39;s ads — the built-in default will be used.</div>');
+  } catch (e) {
+    list.innerHTML = '<div class="tpl-note">Could not detect templates — the built-in default will be used.</div>';
+  }
+}
+
+function onAccountChange() {
+  const accountId = document.getElementById('account-select').value || '';
+  if (accountId) localStorage.setItem('bulk:account', accountId);
+  loadPages();
+  dupPicked.length = 0; dupAdsets = []; renderDupPlan();
+  if (document.body.classList.contains('dup-mode')) loadDupAdsets();
+  repreuploadAll();
+  const sel = document.getElementById('account-select');
+  const accountName = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+  document.getElementById('header-account').textContent = accountName || 'Select an account';
+  document.getElementById('target-country').value = defaultCountryForAccount();
+
+  const isStrength = accountId === STRENGTH_ACCOUNT_ID;
+  document.getElementById('ad-type-row').style.display      = isStrength ? '' : 'none';
+  document.getElementById('msg-template-row').style.display = isStrength ? '' : 'none';
+  if (!isStrength) { currentAdType = 'normal'; currentTemplate = 'normal'; }
+  [globalCard(), ...document.querySelectorAll('#img-grid .img-card')].forEach(c => { c.dataset.kw = '[]'; c.dataset.excl = '[]'; });
+  loadKeywords();
+  loadCopies();
+  loadHeadlines();
+  loadTemplates();
+  loadExclusions();
+}
+
+// ── Exclude audiences: saved per account (name -> real Ads Manager audiences) ──
+let exclAudiences = [];          // saved audiences [{id, name, audiences:[{id,name}]}]
+async function loadExclusions() {
+  const accountId = currentAccountId();
+  exclAudiences = [];
+  try {
+    const res = await fetch(`/api/bulk/saved-audiences?account_id=${encodeURIComponent(accountId)}`);
+    const data = await res.json();
+    if (currentAccountId() !== accountId) return;
+    if (!res.ok) throw new Error(data.detail || res.status);
+    exclAudiences = data;
+  } catch (e) { exclAudiences = []; }
+  renderAllCardPicks();
+  refreshCampaignPreviews();
+}
+function selectedExclList() { return getCardExcl(globalCard()); }
+function exclSuffix(list) {
+  const l = [...new Set((list || []).map(a => a.label))];
+  return l.length ? ' exc ' + l.join(' ') : '';
+}
+
+// New saved audience: your own name + the real audiences it stands for
+let audTargetCard = null, audPicked = [], acctAudCache = {};
+async function openAudModal() {
+  audPicked = [];
+  const ov = document.createElement('div');
+  ov.className = 'name-modal-ov'; ov.id = 'aud-modal';
+  ov.innerHTML = `<div class="name-modal">
+    <div class="name-modal-title">New exclusion audience</div>
+    <div class="name-modal-acct">只给这个账户用：${escAttr((s => s.options[s.selectedIndex]?.text || '')(document.getElementById('account-select')))}</div>
+    <label class="field-label">Name <span style="text-transform:none;letter-spacing:0;font-weight:400;">(shown as "exc {name}" in names · filled in for you, without the product name)</span></label>
+    <input type="text" id="aud-name" maxlength="60" placeholder="Filled in when you pick an audience" oninput="this.dataset.touched = this.value ? '1' : ''">
+    <label class="field-label" style="margin-top:12px;display:block;">Audiences from Ads Manager</label>
+    <input type="text" id="aud-q" placeholder="Filter, e.g. message 30" oninput="renderAudOptions()">
+    <div class="int-chips" id="aud-chips"></div>
+    <div class="int-results" id="aud-results"><span style="color:var(--muted);font-size:12px;">Loading audiences…</span></div>
+    <div class="name-modal-btns">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('aud-modal').remove()">Cancel</button>
+      <button type="button" class="btn btn-ghost btn-sm name-modal-save" onclick="saveAudience()">Save</button>
+    </div>
+  </div>`;
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+  document.getElementById('aud-name').focus();
+  const acct = currentAccountId();
+  try {
+    if (!acctAudCache[acct]) {
+      const r = await fetch(`/api/bulk/account-audiences?account_id=${encodeURIComponent(acct)}`);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || r.status);
+      acctAudCache[acct] = d;
+    }
+    renderAudOptions();
+  } catch (e) {
+    const box = document.getElementById('aud-results');
+    if (box) box.innerHTML = `<span style="color:var(--muted);font-size:12px;">Could not load audiences: ${escAttr(e.message)}</span>`;
+  }
+}
+function renderAudOptions() {
+  const box = document.getElementById('aud-results');
+  const all = acctAudCache[currentAccountId()];
+  if (!box || !all) return;
+  const words = document.getElementById('aud-q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = all.filter(a => !audPicked.some(p => p.id === a.id) && words.every(w => a.name.toLowerCase().includes(w)));
+  box.innerHTML = list.slice(0, 200).map(a => `<div class="int-row" onclick="audPick('${a.id}')">
+      <span>${escAttr(a.name)}</span><small>${escAttr((a.subtype || '').toLowerCase())}</small></div>`).join('')
+    || '<span style="color:var(--muted);font-size:12px;">No matches</span>';
+  document.getElementById('aud-chips').innerHTML = audPicked.map((p, n) =>
+    `<span class="int-chip" title="Remove" onclick="audPicked.splice(${n},1);autoAudName();renderAudOptions()">${escAttr(p.name)} ×</span>`).join('');
+}
+function autoAudName() {
+  const el = document.getElementById('aud-name');
+  if (!el || el.dataset.touched) return;
+  el.value = mergedAudName(audPicked);
+}
+// Same rule as the server: lookalikes with the same source merge their ranges,
+// 2% + 2%-4% + 4%-6% Purchase 90D -> "LAA 2%-6% Purchase 90D"; different items join with " + ".
+function mergedAudName(picks) {
+  const out = [], laa = {};
+  const pct = (lo, hi) => { const f = n => String(+n.toFixed(2)); return lo === hi ? f(hi) + '%' : f(lo) + '%-' + f(hi) + '%'; };
+  for (const p of picks) {
+    if (p.laa) {
+      const k = p.laa.rest;
+      if (!laa[k]) { laa[k] = [p.laa.lo, p.laa.hi]; out.push(['laa', k]); }
+      else { laa[k][0] = Math.min(laa[k][0], p.laa.lo); laa[k][1] = Math.max(laa[k][1], p.laa.hi); }
+    } else {
+      const sn = p.short || p.name;
+      if (!out.some(([t, v]) => t === 'x' && v === sn)) out.push(['x', sn]);
+    }
+  }
+  return out.map(([t, v]) => t === 'laa' ? `LAA ${pct(...laa[v])} ${v}` : v).join(' + ');
+}
+function audPick(id) {
+  const a = (acctAudCache[currentAccountId()] || []).find(x => x.id === id);
+  if (a) audPicked.push({ id: a.id, name: a.name, short: a.short, laa: a.laa });
+  autoAudName();
+  renderAudOptions();
+}
+async function saveAudience() {
+  if (!audPicked.length) { alert('Pick at least one audience'); return; }
+  const res = await fetch('/api/bulk/saved-audiences', { method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ account_id: currentAccountId(), name: document.getElementById('aud-name').value.trim(), audiences: audPicked }) });
+  const data = await res.json();
+  if (!res.ok) { alert(data.detail || 'Could not save'); return; }
+  document.getElementById('aud-modal').remove();
+  exclAudiences.push(data);
+  const target = audTargetCard || globalCard(); audTargetCard = null;
+  renderAllCardPicks();
+  if (dupNewTarget) {
+    const c = dupNewTarget; dupNewTarget = null;
+    if (data.kind === 'include') c.kw = [...c.kw, data.id]; else c.excl = [...(c.excl || []), data.id];
+    renderDupPlan(); return;
+  }
+  const key = data.kind === 'include' ? 'kw' : 'excl';
+  if (document.body.contains(target)) setCardList(target, key, [...cardList(target, key), data.id]);
+  else refreshCampaignPreviews();
+}
+
+// ── Create your own keyword group ──────────────────────────────────────────
+let kwPicked = [];
+let kwSearchTimer = null;
+function openKwModal() {
+  kwPicked = [];
+  const ov = document.createElement('div');
+  ov.className = 'name-modal-ov'; ov.id = 'kw-modal';
+  ov.innerHTML = `<div class="name-modal">
+    <div class="name-modal-title">New keyword group</div>
+    <div class="name-modal-acct">只给这个账户用：${escAttr((s => s.options[s.selectedIndex]?.text || '')(document.getElementById('account-select')))}</div>
+    <label class="field-label">Name <span style="text-transform:none;letter-spacing:0;font-weight:400;">(used as {audience} in names)</span></label>
+    <input type="text" id="kw-name" maxlength="40" placeholder="e.g. Breakfast">
+    <label class="field-label" style="margin-top:12px;display:block;">Interests</label>
+    <input type="text" id="kw-q" placeholder="Search Meta interests, e.g. breakfast" oninput="kwSearch()">
+    <div class="int-chips" id="kw-chips"></div>
+    <div class="int-results" id="kw-results"></div>
+    <div class="name-modal-btns">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('kw-modal').remove()">Cancel</button>
+      <button type="button" class="btn btn-ghost btn-sm name-modal-save" onclick="saveKwGroup()">Save</button>
+    </div>
+  </div>`;
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+  document.getElementById('kw-name').focus();
+}
+function kwSearch() {
+  clearTimeout(kwSearchTimer);
+  kwSearchTimer = setTimeout(async () => {
+    const q = document.getElementById('kw-q').value.trim();
+    const box = document.getElementById('kw-results');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    box.innerHTML = '<span style="color:var(--muted);font-size:12px;">Searching…</span>';
+    try {
+      const res = await fetch(`/api/bulk/interest-search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+      box.innerHTML = data.map(i => `<div class="int-row" onclick='kwPick(${JSON.stringify({id: i.id, name: i.name}).replace(/'/g, "&#39;")})'>
+          <span>${escAttr(i.name)} <small>${escAttr(i.path || '')}</small></span>
+          <small>${i.size ? Number(i.size).toLocaleString() : ''}</small></div>`).join('') || '<span style="color:var(--muted);font-size:12px;">No matches</span>';
+    } catch (e) { box.innerHTML = `<span style="color:var(--muted);font-size:12px;">Search failed: ${escAttr(e.message)}</span>`; }
+  }, 350);
+}
+function kwPick(i) {
+  if (!kwPicked.some(p => p.id === i.id)) kwPicked.push(i);
+  renderKwChips();
+}
+function renderKwChips() {
+  document.getElementById('kw-chips').innerHTML = kwPicked.map((p, n) =>
+    `<span class="int-chip" title="Remove" onclick="kwPicked.splice(${n},1);renderKwChips()">${escAttr(p.name)} ×</span>`).join('');
+}
+async function saveKwGroup() {
+  const label = document.getElementById('kw-name').value.trim();
+  if (!label) { alert('Please give the keyword group a name'); return; }
+  if (!kwPicked.length && !confirm('No interests picked. Save it as a group with no keyword targeting?')) return;
+  const res = await fetch('/api/bulk/keyword-groups', { method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ account_id: currentAccountId(), label, interests: kwPicked.map(p => ({ id: p.id, name: p.name })) }) });
+  const data = await res.json();
+  if (!res.ok) { alert(data.detail || 'Could not save'); return; }
+  document.getElementById('kw-modal').remove();
+  const target = kwTargetCard || globalCard(); kwTargetCard = null;
+  if (dupNewTarget) { const c = dupNewTarget; dupNewTarget = null; await loadKeywords(); if (data.id) c.kw = [...c.kw, data.id]; renderDupPlan(); return; }
+  await loadKeywords();
+  if (target && data.id && document.body.contains(target)) setCardList(target, 'kw', [...cardList(target, 'kw'), data.id]);
+}
+async function deleteKwGroup(id) {
+  const g = allKwGroups.find(k => k.id === id);
+  if (!confirm(`Delete keyword group "${g ? g.label : id}"?`)) return;
+  const res = await fetch(`/api/bulk/keyword-groups/${encodeURIComponent(id)}?account_id=${encodeURIComponent(currentAccountId())}`, { method: 'DELETE' });
+  if (!res.ok) { alert('Could not delete'); return; }
+  await loadKeywords();
+  updateSummary();
+}
+
+async function loadKeywords() {
+  const accountId = document.getElementById('account-select').value || '';
+  const res   = await fetch(`/api/bulk/keyword-groups?account_id=${encodeURIComponent(accountId)}&ad_type=${currentAdType}`);
+  allKwGroups = await res.json();
+  renderAllCardPicks();
+  updateSummary();
+}
+
+// ── Summary ────────────────────────────────────────────────────────────────
+function updateSummary() {
+  paintCampaignPreviews();
+  const imgs   = uploadedImages.length;
+  const budget = parseFloat(document.getElementById('daily-budget').value) || 0;
+  const txtEl  = document.getElementById('summary-text');
+  const btnEl  = document.getElementById('submit-btn');
+
+  if (!imgs) {
+    txtEl.innerHTML = `<span style="color:var(--muted);">Still need to: upload images or videos</span>`;
+    btnEl.disabled = true;
+    return;
+  }
+
+  if (sameForAll) {
+    const kws = getCardKwIds(globalCard()).length;
+    const hasCopy = copyMode === 'library'
+      ? !!selectedCopyId
+      : !!document.getElementById('custom-copy').value.trim();
+    if (!kws || !hasCopy) {
+      const missing = [!hasCopy && 'select copy', !kws && 'pick include'].filter(Boolean).join(' · ');
+      txtEl.innerHTML = `<span style="color:var(--muted);">Still need to: ${missing}</span>`;
+      btnEl.disabled = true;
+      return;
+    }
+    const passes = passDests().length;
+    const total = imgs * kws * passes;
+    const camps = imgs * passes;
+    txtEl.innerHTML = `
+      <strong>${total}</strong> ads across <strong>${camps}</strong> campaign${camps>1?'s':''} &nbsp;
+      <span style="color:var(--muted);font-size:12px;">${imgs} × ${kws} include${kws>1?'s':''}${passes > 1 ? ' × 2 (Messenger + WhatsApp)' : ''} · RM${(budget*total).toFixed(0)}/day total</span>`;
+    btnEl.disabled = false;
+
+  } else {
+    const cards = [...document.querySelectorAll('#img-grid .img-card:not(.uploading)')];
+    let totalAds = 0, allOk = cards.length > 0;
+
+    for (const card of cards) {
+      const copy  = getCardCopy(card);
+      const kwIds = getCardKwIds(card);
+      const st    = card.querySelector('.ind-status');
+      if (!copy || !kwIds.length) {
+        allOk = false;
+        if (st) {
+          const msgs = [!copy && 'missing copy', !kwIds.length && 'no keywords'].filter(Boolean).join(' · ');
+          st.className = 'ind-status missing';
+          st.textContent = '' + msgs;
+        }
+      } else {
+        if (st) { st.className = 'ind-status ok'; st.textContent = `✓ ${kwIds.length} kw group${kwIds.length>1?'s':''}`; }
+        totalAds += kwIds.length;
+      }
+    }
+
+    if (!allOk || !cards.length) {
+      txtEl.innerHTML = `<span style="color:var(--muted);">Set copy &amp; keywords on each image card above</span>`;
+      btnEl.disabled = true;
+    } else {
+      txtEl.innerHTML = `
+        <strong>${totalAds}</strong> ads across <strong>${imgs}</strong> campaign${imgs>1?'s':''} &nbsp;
+        <span style="color:var(--muted);font-size:12px;">Individual settings · RM${(budget*totalAds).toFixed(0)}/day total</span>`;
+      btnEl.disabled = false;
+    }
+  }
+}
+
+// ── Submit ─────────────────────────────────────────────────────────────────
+async function submitBulk() {
+  let payload;
+  const nameEl = document.getElementById('uploader-name');
+  if (!nameEl.value.trim()) { alert('请先在 Campaign Settings 填 Your Name（你的名字缩写），它会放在 campaign 名字前面。'); nameEl.scrollIntoView({behavior: 'smooth', block: 'center'}); nameEl.focus(); return; }
+  if (fbPages.length && !createPageId) { alert('请先在 Campaign Settings 选这个账户要用的 Facebook Page（选一次，之后会记住）。'); document.getElementById('page-pick').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+
+  if (sameForAll) {
+    const copy = copyMode === 'library'
+      ? (() => { const el = document.querySelector('.copy-item.selected'); return el ? el.dataset.fullCopy : ''; })()
+      : document.getElementById('custom-copy').value.trim();
+    if (!copy) { alert('Please select or write ad copy.'); return; }
+
+    payload = {
+      mode:         'bulk',
+      images:       uploadedImages.map(i => ({ id: i.id, filename: i.filename, title: i.title, media_type: i.media_type || 'image', copy: '', keyword_ids: [] })),
+      copy,
+      copy_name:    copyNameFor(null),
+      headline:     getSharedHeadline(),
+      keyword_ids:  getCardKwIds(globalCard()),
+      daily_budget: parseFloat(document.getElementById('daily-budget').value) || 10,
+      start_time:   startTimeIso(),
+      uploader:     document.getElementById('uploader-name').value.trim(),
+      name_format:  currentNameFormat(),
+      name_format_whatsapp: nameFormatFor('whatsapp'),
+      account_id:   document.getElementById('account-select').value,
+      page_id:      createPageId || '',
+      destination:  selectedDest,
+      ad_type:      currentAdType,
+      welcome_message: selectedTplRaw,
+      ...adsetSettingsPayload(),
+      exclude_audiences: selectedExclList(),
+    };
+  } else {
+    const cards = [...document.querySelectorAll('#img-grid .img-card:not(.uploading)')];
+    const images = cards.map(card => {
+      const id  = card.dataset.id;
+      const img = uploadedImages.find(i => i.id === id) || {};
+      return {
+        id:          id,
+        filename:    img.filename || '',
+        title:       card.querySelector('.img-title-input')?.value || img.title || '',
+        media_type:  img.media_type || 'image',
+        copy:        getCardCopy(card),
+        headline:    getCardHeadline(card),
+        copy_name:   copyNameFor(id),
+        keyword_ids: getCardKwIds(card),
+        exclude_audiences: getCardExcl(card).map(a => ({ id: a.id, label: a.label })),
+      };
+    });
+    for (const img of images) {
+      if (!img.copy)               { alert(`"${img.title}" — missing copy.`);        return; }
+      if (!img.keyword_ids.length) { alert(`"${img.title}" — no keywords selected.`); return; }
+    }
+    payload = {
+      mode:         'individual',
+      images,
+      copy:         '',
+      headline:     getSharedHeadline(),
+      keyword_ids:  [],
+      daily_budget: parseFloat(document.getElementById('daily-budget').value) || 10,
+      start_time:   startTimeIso(),
+      uploader:     document.getElementById('uploader-name').value.trim(),
+      name_format:  currentNameFormat(),
+      name_format_whatsapp: nameFormatFor('whatsapp'),
+      account_id:   document.getElementById('account-select').value,
+      page_id:      createPageId || '',
+      destination:  selectedDest,
+      ad_type:      currentAdType,
+      welcome_message: selectedTplRaw,
+      ...adsetSettingsPayload(),
+      exclude_audiences: [],
+    };
+  }
+
+  submittedIds = payload.images.map(i => i.id);
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('submit-btn').textContent = 'Creating ads…';
+  document.getElementById('progress-section').style.display = 'block';
+  document.getElementById('progress-section').scrollIntoView({ behavior:'smooth' });
+  document.getElementById('result-list').innerHTML = '';
+  document.getElementById('done-msg').style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/bulk/create-ads', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Failed to start');
+    currentJobId = data.job_id;
+    pollTimer    = setInterval(() => pollJob(data.job_id, data.total), 3000);
+  } catch (err) {
+    alert('Error: ' + err.message);
+    resetSubmitBtn();
+  }
+}
+
+async function pollJob(jobId, total) {
+  try {
+    const res  = await fetch(`/api/bulk/job/${jobId}`);
+    const data = await res.json();
+
+    const done = data.done || 0;
+    total = data.total || total;   // the job knows the real count (individual mode sent 0)
+    const pct  = total > 0 ? Math.round(done / total * 100) : 0;
+    document.getElementById('progress-bar').style.width   = pct + '%';
+    document.getElementById('progress-label').textContent = `${done} / ${total} 个广告完成（${pct}%）` + (data.stage && done < total ? ` · ${data.stage}` : '');
+
+    const groups = {};
+    for (const r of (data.results || [])) {
+      const key = r.campaign_name || r.title || r.image_id;
+      if (!groups[key]) groups[key] = { name: key, rows: [] };
+      groups[key].rows.push(r);
+    }
+    document.getElementById('result-list').innerHTML = Object.values(groups).map(g => `
+      <div class="result-group">
+        <div class="result-group-header">${g.name}</div>
+        ${g.rows.map(r => r.status === 'created' ? `
+          <div class="result-row ok">
+            <span class="tag tag-ok">✓ Created</span>
+            <span>${r.keyword_label || 'KW ' + r.keyword_id}</span>
+            <span style="color:var(--muted);font-size:12px;margin-left:auto;">Ad: ${r.ad_id}</span>
+          </div>` : `
+          <div class="result-row err">
+            <span class="tag tag-err">✕ Error</span>
+            <span>KW ${r.keyword_id} — ${r.error || 'Unknown error'}</span>
+          </div>`).join('')}
+      </div>`).join('');
+
+    if (data.status === 'done') {
+      clearInterval(pollTimer);
+      document.getElementById('progress-bar').style.width = '100%';
+      document.getElementById('progress-label').textContent = '完成！';
+      const msg = document.getElementById('done-msg');
+      msg.style.display = '';
+      msg.innerHTML = !data.created
+        ? `<span style="color:#ff6b6b">✕ <strong>一个广告都没建成</strong>，${data.failed} 个全部失败。原因写在上面每个 campaign 下面。</span>`
+        : `✓ <strong>建好 ${data.created} 个广告</strong>${data.failed ? ` · ✕ ${data.failed} 个失败` : ''}。Ad set 和广告是<strong>开着</strong>的，campaign 是<strong>关着</strong>的。在 Ads Manager 检查好，再开 campaign 就会开始投放。`;
+      resetSubmitBtn();
+      clearCreatedMedia(data.results || []);
+    }
+  } catch(e) { /* ignore */ }
+}
+
+function resetSubmitBtn() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = false; btn.textContent = 'Create Ads (Campaign Off)';
+  updateSummary();
+}
+
+// ── Accounts ───────────────────────────────────────────────────────────────
+async function loadAccounts() {
+  const sel = document.getElementById('account-select');
+  try {
+    const res      = await fetch('/api/bulk/accounts');
+    const accounts = await res.json();
+    if (!accounts.length) {
+      sel.innerHTML = '<option value="">No accounts found</option>';
+      return;
+    }
+    sel.innerHTML = accounts.map(a =>
+      `<option value="${a.id}"${a.is_default ? ' selected' : ''}>${a.name} — ${a.id}</option>`
+    ).join('');
+    accounts.forEach(a => { ACCOUNT_COUNTRY[a.id] = a.country || 'MY'; });
+    const last = localStorage.getItem('bulk:account');
+    if (last && accounts.some(a => a.id === last)) sel.value = last;
+    onAccountChange();
+  } catch(e) {
+    sel.innerHTML = '<option value="">Failed to load accounts</option>';
+  }
+}
+
+// ── Duplicate ad sets ──────────────────────────────────────────────────────
+let dupAdsets = [];
+const dupPicked = [];   // [{src, copies:[{kw:[], excl:[], budget, ageMin, ageMax, name, nameTouched}]}]
+let curMode = 'create';
+function setMode(m) {
+  curMode = m;
+  const dup = m === 'dup';
+  document.body.classList.toggle('dup-mode', dup);
+  document.getElementById('page-title').textContent = dup ? 'Duplicate ad set' : 'Create new campaign';
+  document.getElementById('page-sub').textContent = dup ? '复制已经在跑的 Ad set，可以换受众、预算和年龄。广告用原本的帖子。'
+                                                        : '上传图片 / 视频，开新的 campaign、ad set 和广告。';
+  document.title = (dup ? 'Duplicate ad set' : 'Create new campaign') + ' — Meta Ads';
+  if (dup && !dupAdsets.length) loadDupAdsets();
+}
+// Time range: a preset, or a since/until picked on the calendar (a day range or a whole month)
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const DR_PRESETS = [['today', '今天'], ['yesterday', '昨天'], ['last_3d', '最近 3 天'], ['last_7d', '最近 7 天'],
+                    ['last_14d', '最近 14 天'], ['last_30d', '最近 30 天'], ['this_month', '这个月'], ['last_month', '上个月']];
+let dupRange = { preset: 'last_7d' };
+function presetDates(p) {
+  const t = new Date(), d = (n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
+  return { today: [d(0), d(0)], yesterday: [d(1), d(1)], last_3d: [d(3), d(1)], last_7d: [d(7), d(1)],
+           last_14d: [d(14), d(1)], last_30d: [d(30), d(1)],
+           this_month: [new Date(t.getFullYear(), t.getMonth(), 1), d(0)],
+           last_month: [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)] }[p];
+}
+const fmtD = d => `${d.getDate()}/${d.getMonth() + 1}${d.getFullYear() !== new Date().getFullYear() ? '/' + d.getFullYear() : ''}`;
+function dupRangeLabel() {
+  if (dupRange.preset) {
+    const [a, b] = presetDates(dupRange.preset), name = DR_PRESETS.find(x => x[0] === dupRange.preset)[1];
+    return `${name} · ${fmtD(a)}${+a === +b ? '' : ' – ' + fmtD(b)}`;
+  }
+  const a = new Date(dupRange.since + 'T00:00'), b = new Date(dupRange.until + 'T00:00');
+  const wholeMonth = a.getDate() === 1 && (b.getDate() === new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate() || ymd(b) === ymd(new Date()))
+                     && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+  if (wholeMonth) return `${a.getFullYear() !== new Date().getFullYear() ? a.getFullYear() + '年' : ''}${a.getMonth() + 1}月`;
+  return `${fmtD(a)}${+a === +b ? '' : ' – ' + fmtD(b)}`;
+}
+function dupRangeQuery() {
+  const p = dupRange.preset;
+  if (p && !['this_month', 'last_month'].includes(p)) return `date_preset=${p}`;
+  const [a, b] = p ? presetDates(p) : [new Date(dupRange.since + 'T00:00'), new Date(dupRange.until + 'T00:00')];
+  return `since=${ymd(a)}&until=${ymd(b)}`;
+}
+function setDupRange(r) {
+  dupRange = r;
+  document.getElementById('dup-range-label').textContent = dupRangeLabel();
+  closeDateRange();
+  loadDupAdsets();
+}
+document.getElementById('dup-range-label').textContent = dupRangeLabel();
+// ── Calendar popover ──
+let drView, drPick, drMonthMode = false;
+function closeDateRange() {
+  const m = document.getElementById('dr-pop');
+  if (m) { m.remove(); document.removeEventListener('mousedown', drOutside, true); }
+}
+function drOutside(e) { const m = document.getElementById('dr-pop'); if (m && !m.contains(e.target) && !e.target.closest('#dup-range-btn')) closeDateRange(); }
+function openDateRange(btn) {
+  if (document.getElementById('dr-pop')) { closeDateRange(); return; }
+  const [a, b] = dupRange.preset ? presetDates(dupRange.preset) : [new Date(dupRange.since + 'T00:00'), new Date(dupRange.until + 'T00:00')];
+  drPick = { a, b, hover: null, step: 0 };
+  drView = new Date(b.getFullYear(), b.getMonth(), 1);
+  drMonthMode = false;
+  const m = document.createElement('div');
+  m.id = 'dr-pop';
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  m.style.top = Math.min(r.bottom + 6, window.innerHeight - 440) + 'px';
+  m.style.left = Math.max(12, Math.min(r.left, window.innerWidth - 560)) + 'px';
+  document.addEventListener('mousedown', drOutside, true);
+  drPaint();
+}
+function drPaint() {
+  const m = document.getElementById('dr-pop'); if (!m) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const y = drView.getFullYear(), mo = drView.getMonth();
+  let body;
+  if (drMonthMode) {
+    body = `<div class="dr-head"><button type="button" class="dr-nav" onclick="drMove(-12)">‹</button>
+        <button type="button" class="dr-title" onclick="drMonthMode=false;drPaint()">${y} ▴</button>
+        <button type="button" class="dr-nav" onclick="drMove(12)"${y >= today.getFullYear() ? ' disabled' : ''}>›</button></div>
+      <div class="dr-hint">点一个月份 = 选整个月</div>
+      <div class="dr-months">${Array.from({length: 12}, (_, i) => {
+        const future = new Date(y, i, 1) > today;
+        const on = drPick.a && drPick.a.getFullYear() === y && drPick.a.getMonth() === i && drPick.b && drPick.b.getMonth() === i && drPick.a.getDate() === 1;
+        return `<button type="button" class="dr-m${on ? ' on' : ''}"${future ? ' disabled' : ''} onclick="drPickMonth(${y},${i})">${i + 1}月</button>`;
+      }).join('')}</div>`;
+  } else {
+    const first = new Date(y, mo, 1), startOff = (first.getDay() + 6) % 7;   // Monday first
+    const cells = [];
+    for (let i = 0; i < 42; i++) cells.push(new Date(y, mo, 1 - startOff + i));
+    const lo = drPick.a, hi = drPick.step === 1 ? (drPick.hover || drPick.a) : drPick.b;
+    const [s1, s2] = lo && hi ? (lo <= hi ? [lo, hi] : [hi, lo]) : [null, null];
+    body = `<div class="dr-head"><button type="button" class="dr-nav" onclick="drMove(-1)">‹</button>
+        <button type="button" class="dr-title" onclick="drMonthMode=true;drPaint()" title="选月份">${y}年 ${mo + 1}月 ▾</button>
+        <button type="button" class="dr-nav" onclick="drMove(1)"${new Date(y, mo + 1, 1) > today ? ' disabled' : ''}>›</button></div>
+      <div class="dr-hint">${drPick.step === 1 ? '再点结束日期' : '点开始日期，再点结束日期'}</div>
+      <div class="dr-grid">${['一', '二', '三', '四', '五', '六', '日'].map(w => `<div class="dr-w">${w}</div>`).join('')}
+      ${cells.map(d => {
+        const out = d.getMonth() !== mo, future = d > today;
+        const inR = s1 && d >= s1 && d <= s2, edge = s1 && (+d === +s1 || +d === +s2);
+        const cls = ['dr-d', out && 'out', inR && 'in', edge && 'edge', +d === +today && 'today'].filter(Boolean).join(' ');
+        return `<button type="button" class="${cls}"${future ? ' disabled' : ''} data-d="${ymd(d)}" onclick="drClick('${ymd(d)}')" onmouseenter="drHover('${ymd(d)}')">${d.getDate()}</button>`;
+      }).join('')}</div>`;
+  }
+  const sel = drPick.a && drPick.b && drPick.step === 0 ? `${fmtD(drPick.a)}${+drPick.a === +drPick.b ? '' : ' – ' + fmtD(drPick.b)}` : '…';
+  m.innerHTML = `<div class="dr-presets">${DR_PRESETS.map(([k, n]) =>
+      `<button type="button" class="dr-p${dupRange.preset === k ? ' on' : ''}" onclick="setDupRange({preset:'${k}'})">${n}</button>`).join('')}</div>
+    <div class="dr-cal">${body}
+      <div class="dr-foot"><span class="dr-sel">${sel}</span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeDateRange()">取消</button>
+        <button type="button" class="dr-apply" onclick="drApply()"${drPick.step === 1 ? ' disabled' : ''}>套用</button></div></div>`;
+}
+function drMove(n) { drView = new Date(drView.getFullYear(), drView.getMonth() + n, 1); drPaint(); }
+function drClick(v) {
+  const d = new Date(v + 'T00:00');
+  if (drPick.step === 0) { drPick = { a: d, b: null, hover: d, step: 1 }; }
+  else { const [x, y] = d < drPick.a ? [d, drPick.a] : [drPick.a, d]; drPick = { a: x, b: y, hover: null, step: 0 }; }
+  drPaint();
+}
+function drHover(v) {
+  if (drPick.step !== 1) return;
+  const h = new Date(v + 'T00:00'), [s1, s2] = h < drPick.a ? [h, drPick.a] : [drPick.a, h];
+  document.querySelectorAll('#dr-pop .dr-d').forEach(el => {
+    const d = new Date(el.dataset.d + 'T00:00');
+    el.classList.toggle('in', d >= s1 && d <= s2);
+    el.classList.toggle('edge', +d === +s1 || +d === +s2);
+  });
+}
+function drPickMonth(y, i) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const last = new Date(y, i + 1, 0);
+  setDupRange({ since: ymd(new Date(y, i, 1)), until: ymd(last > today ? today : last) });
+}
+function drApply() {
+  if (!drPick.a || !drPick.b) return;
+  setDupRange({ since: ymd(drPick.a), until: ymd(drPick.b) });
+}
+async function loadDupAdsets(refresh) {
+  const acct = currentAccountId();
+  if (!acct) return;
+  const body = document.getElementById('dup-list');
+  body.innerHTML = '<tr><td colspan="12" class="dup-empty">读取中…（第一次大约 15 秒）</td></tr>';
+  try {
+    const res = await fetch(`/api/bulk/adsets?account_id=${encodeURIComponent(acct)}&${dupRangeQuery()}${refresh ? '&refresh=1' : ''}`);
+    const data = await res.json();
+    if (currentAccountId() !== acct) return;
+    if (!res.ok) throw new Error(data.detail || res.status);
+    dupAdsets = data;
+    // keep picked sources, refresh their numbers
+    dupPicked.forEach(p => { const n = data.find(a => a.id === p.src.id); if (n) p.src = n; });
+  } catch (e) {
+    body.innerHTML = `<tr><td colspan="12" class="dup-empty">读取失败：${escAttr(e.message)}</td></tr>`;
+    return;
+  }
+  renderDupList();
+  renderDupPlan();
+}
+const rm = v => v ? 'RM' + (+v).toFixed(2) : '–';
+function renderDupList() {
+  const q = document.getElementById('dup-q').value.trim().toLowerCase();
+  const onlyActive = document.getElementById('dup-active').checked, onlySpent = document.getElementById('dup-spent').checked;
+  const sort = document.getElementById('dup-sort').value;
+  let rows = dupAdsets.filter(a => a.kind === 'new' && (!q || a.name.toLowerCase().includes(q) || a.campaign_name.toLowerCase().includes(q))
+    && (!onlyActive || (a.status === 'ACTIVE' && a.campaign_status === 'ACTIVE')) && (!onlySpent || a.spend > 0));
+  const big = 1e12, by = {
+    new: (a, b) => b.created_time.localeCompare(a.created_time),
+    spend: (a, b) => b.spend - a.spend,
+    msgs: (a, b) => b.messages - a.messages || (a.cost_per_msg ?? big) - (b.cost_per_msg ?? big),
+    ctr: (a, b) => b.ctr - a.ctr,
+    cpmsg: (a, b) => (a.cost_per_msg ?? big) - (b.cost_per_msg ?? big),
+    purchases: (a, b) => b.purchases - a.purchases || b.roas - a.roas,
+    roas: (a, b) => b.roas - a.roas || b.purchases - a.purchases,
+  }[sort];
+  rows = rows.slice().sort(by);
+  dupShown = rows.slice(0, 300).map(a => a.id);
+  const picked = dupShown.filter(id => dupPicked.some(p => p.src.id === id)).length;
+  const all = document.getElementById('dup-all');
+  all.checked = dupShown.length > 0 && picked === dupShown.length;
+  all.indeterminate = picked > 0 && picked < dupShown.length;
+  document.getElementById('dup-count').textContent = `（显示 ${dupShown.length} 个${dupPicked.length ? '，已选 ' + dupPicked.length : ''}）`;
+  const body = document.getElementById('dup-list');
+  if (!rows.length) { body.innerHTML = '<tr><td colspan="12" class="dup-empty">没有符合的 Ad set</td></tr>'; return; }
+  body.innerHTML = rows.slice(0, 300).map(a => {
+    const on = dupPicked.some(p => p.src.id === a.id);
+    const st = a.campaign_status !== 'ACTIVE' ? 'Campaign 关' : (a.status === 'ACTIVE' ? '开' : '关');
+    return `<tr class="${on ? 'on' : ''}" onclick="toggleDupSrc('${a.id}')">
+      <td><input type="checkbox" ${on ? 'checked' : ''} style="width:auto;accent-color:var(--brand);pointer-events:none"></td>
+      <td class="nm"><span class="dup-st ${a.status === 'ACTIVE' && a.campaign_status === 'ACTIVE' ? 'ACTIVE' : ''}">${st}</span>${escAttr(a.name)}
+        <div class="sub">${escAttr(a.campaign_name === a.name ? '' : 'Campaign: ' + a.campaign_name)} ${a.created_time.slice(0, 10)}</div>
+        ${a.page_id ? `<div class="sub pg">${escAttr(pageName(a.page_id))}</div>` : ''}</td>
+      <td>${rm(a.daily_budget)}</td><td>${rm(a.spend)}</td>
+      <td>${a.messages || '–'}</td><td>${a.cost_per_msg != null ? rm(a.cost_per_msg) : '–'}</td><td>${a.new_contacts || '–'}</td>
+      <td>${a.purchases || '–'}</td><td>${a.roas ? a.roas.toFixed(2) : '–'}</td><td>${a.ctr ? a.ctr.toFixed(2) + '%' : '–'}</td><td>${a.frequency ? a.frequency.toFixed(2) : '–'}</td><td>${a.age_min || ''}-${a.age_max || ''}</td></tr>`;
+  }).join('') + (rows.length > 300 ? `<tr><td colspan="12" class="dup-empty">只显示前 300 个，请用搜索缩小范围</td></tr>` : '');
+}
+let dupShown = [];
+function toggleDupAll(on) {
+  if (on) dupShown.forEach(id => { if (!dupPicked.some(p => p.src.id === id)) { const src = dupAdsets.find(a => a.id === id); dupPicked.push({ src, copies: [newDupCopy(src)] }); } });
+  else for (let i = dupPicked.length - 1; i >= 0; i--) if (dupShown.includes(dupPicked[i].src.id)) dupPicked.splice(i, 1);
+  renderDupList(); renderDupPlan();
+}
+// Same Include / Exclude / budget / age as the very first copy, for every copy; names follow.
+function dupApplyFirst() {
+  const f = dupPicked[0] && dupPicked[0].copies[0];
+  if (!f) return;
+  dupPicked.forEach(p => p.copies.forEach(c => {
+    if (c === f) return;
+    Object.assign(c, { kw: [...f.kw], excl: f.excl && [...f.excl], budget: f.budget, ageMin: f.ageMin, ageMax: f.ageMax, nameTouched: false });
+    if (f.page !== (dupPicked[0].src.page_id || '')) c.page = f.page;
+  }));
+  renderDupPlan();
+}
+let dupAllBudget = '';
+// One daily budget for every copy (each split ad set gets this budget).
+function dupApplyBudget() {
+  const v = +document.getElementById('dup-all-budget').value;
+  if (!(v > 0)) { alert('请输入大过 0 的预算'); return; }
+  dupAllBudget = String(v);
+  dupPicked.forEach(p => p.copies.forEach(c => { c.budget = v; }));
+  renderDupPlan();
+}
+function dupClearAll() { dupPicked.length = 0; renderDupList(); renderDupPlan(); }
+function newDupCopy(src) {
+  return { kw: [], excl: null, budget: src.daily_budget || 10, ageMin: src.age_min || 35, ageMax: src.age_max || 65, name: '', nameTouched: false, page: src.page_id || '' };
+}
+function toggleDupSrc(id) {
+  const i = dupPicked.findIndex(p => p.src.id === id);
+  if (i >= 0) dupPicked.splice(i, 1);
+  else { const src = dupAdsets.find(a => a.id === id); dupPicked.push({ src, copies: [newDupCopy(src)] }); }
+  renderDupList();
+  renderDupPlan();
+}
+function srcAudText(a) {
+  const inc = a.custom_audiences.length ? a.custom_audiences.join(', ') : (a.interests.length ? a.interests.join(', ') : 'NIL（没有 keyword）');
+  const minAge = a.advantage && a.min_age_control ? `（Advantage+ 开着，Minimum age ${a.min_age_control} 不会改）` : '';
+  return `原本：${inc}${a.excluded.length ? ' · exc ' + a.excluded.join(', ') : ''} · Age ${a.age_min}-${a.age_max}${minAge} · ${rm(a.daily_budget)}`;
+}
+// New name: same as the source, with today's date, the new age and the new audience.
+function dupName(src, c) {
+  const parts = src.name.replace(/^(DUP\s*-\s*)+/, '').split(' - ').map(x => x.trim());
+  if (/🔵Messenger|🟢WS/.test(parts[1] || '') && parts[2] === 'Message') parts.splice(2, 1);
+  const di = parts.findIndex((x, i) => i >= 2 && /^\d{8}$/.test(x));
+  if (di >= 0) parts[di] = todayDDMMYYYY();
+  const ai = parts.findIndex((x, i) => i >= 2 && /^\d{2}-\d{2}\+?$/.test(x));
+  const age = `${c.ageMin}-${c.ageMax}`;
+  if (ai >= 0) parts[ai] = age;
+  if (c.kw.length || c.excl !== null) {
+    const exclList = c.excl === null ? null : expandSaved(orderedPicks(c.excl, excludeOptions()).map(o => o.id));
+    let aud;
+    const oldAud = ai >= 0 && parts[ai + 1] && parts[ai + 1] !== 'ALL' ? parts[ai + 1] : '';
+    const base = c.kw.length
+      ? includeAudLabel(c.kw)
+      : oldAud.replace(/\s+exc\s+.*$/, '');
+    const oldExc = (oldAud.match(/\s+exc\s+.*$/) || [''])[0];
+    aud = base + (exclList === null ? (c.kw.length ? '' : oldExc) : exclSuffix(exclList));
+    if (ai >= 0 && oldAud) parts[ai + 1] = aud;
+    else if (ai >= 0) parts.splice(ai + 1, 0, aud);
+    else parts.push(aud);
+  }
+  return 'DUP - ' + parts.join(' - ');
+}
+function dupRowHtml(pi, ci, c) {
+  const ages = Array.from({length: 48}, (_, i) => i + 18);
+  const opt = (v) => ages.map(a => `<option value="${a}"${a === +v ? ' selected' : ''}>${a === 65 ? '65+' : a}</option>`).join('');
+  return `<div class="dup-row" data-p="${pi}" data-c="${ci}">
+    <div><div class="lbl">Include</div><div class="pick-chips dup-kw-chips" style="margin-bottom:6px;"></div>
+      <button type="button" class="ind-add-sel pick-dd" onclick="openPickMenu(this, dupKwAdd)">＋ Add include…</button></div>
+    <div><div class="lbl">Exclude</div><div class="pick-chips dup-excl-chips" style="margin-bottom:6px;"></div>
+      <button type="button" class="ind-add-sel pick-dd" onclick="openPickMenu(this, dupExclAdd)">＋ Add exclusion…</button></div>
+    <div><div class="lbl">每日预算</div><div class="input-prefix"><span>RM</span><input type="number" min="1" step="1" value="${c.budget}" oninput="dupSet(this,'budget',+this.value)"></div></div>
+    <div><div class="lbl">年龄</div><div class="age"><select onchange="dupSet(this,'ageMin',+this.value)">${opt(c.ageMin)}</select>–<select onchange="dupSet(this,'ageMax',+this.value)">${opt(c.ageMax)}</select></div></div>
+    <button type="button" class="del" title="删掉这一份" onclick="dupDel(this)">×</button>
+    <div class="pg-in"><div class="lbl">Facebook Page</div>
+      <select onchange="dupSet(this,'page',this.value)">${dupPageOpts(pi, c)}</select>
+      <div class="pg-hint${c.page && c.page !== (dupPicked[pi].src.page_id || '') ? ' other' : ''}">${dupPageHint(pi, c)}</div></div>
+    <div class="nm-in"><div class="lbl">名字</div><input type="text" value="${escAttr(c.name)}" oninput="dupSet(this,'name',this.value,true)">
+      <div class="dup-split"></div></div>
+  </div>`;
+}
+function dupPageOpts(pi, c) {
+  const srcPage = dupPicked[pi].src.page_id || '';
+  const list = fbPages.slice();
+  if (srcPage && !list.some(p => p.id === srcPage)) list.unshift({ id: srcPage, name: 'Page ' + srcPage });
+  return list.map(p => `<option value="${p.id}"${p.id === (c.page || srcPage) ? ' selected' : ''}>${escAttr(p.name)}${p.id === srcPage ? '（原本的 Page）' : ''}</option>`).join('');
+}
+function dupPageHint(pi, c) {
+  const srcPage = dupPicked[pi].src.page_id || '';
+  return !c.page || c.page === srcPage
+    ? '同一个 Page：用原本的帖子（existing post）'
+    : '换到另一个 Page：跟 Create new 一样重新建广告（同样的图 / 视频、文案、标题、template），不用 existing post';
+}
+function dupCopyOf(el) { const r = el.closest('.dup-row'); return { row: r, p: dupPicked[+r.dataset.p], c: dupPicked[+r.dataset.p].copies[+r.dataset.c] }; }
+function dupSet(el, key, v, touched) {
+  const { row, p, c } = dupCopyOf(el);
+  c[key] = v;
+  if (touched) c.nameTouched = true;
+  else refreshDupRow(row, p, c);
+  if (key === 'page') { const h = row.querySelector('.pg-hint'); h.textContent = dupPageHint(+row.dataset.p, c); h.classList.toggle('other', c.page !== (p.src.page_id || '')); }
+  updateDupButton();
+}
+function refreshDupRow(row, p, c) {
+  if (!c.nameTouched) { c.name = dupName(p.src, c); row.querySelector('.nm-in input').value = c.name; }
+  const parts = expandCopy(p, c), nmIn = row.querySelector('.nm-in input'), split = row.querySelector('.dup-split');
+  nmIn.style.display = parts.length > 1 ? 'none' : '';
+  split.innerHTML = parts.length > 1
+    ? `<div class="dup-split-head">会分成 ${parts.length} 个 Ad set（每个 keyword 一个；同一类 LAA 合在一起，不同类分开）：</div>`
+      + parts.map(j => `<div class="dup-split-nm">• ${escAttr(j.c.name)}</div>`).join('')
+    : '';
+  updateDupButton();
+  const inc = includeOptions(), exc = excludeOptions();
+  row.querySelector('.dup-kw-chips').innerHTML = orderedPicks(c.kw, inc).map(o =>
+    `<span class="pick-chip">${escAttr(o.label)}<button type="button" onclick="dupRemove(this,'kw','${o.id}')">×</button></span>`).join('')
+    || '<span style="font-size:12px;color:var(--t3)">沿用原本</span>';
+  row.querySelector('.dup-excl-chips').innerHTML = c.excl === null
+    ? (c.kw.length ? '<span style="font-size:12px;color:var(--t3)">不排除（换了 Include，原本的 Exclude 不会带过来）</span>' : '<span style="font-size:12px;color:var(--t3)">沿用原本</span>')
+    : (orderedPicks(c.excl, exc).map(o => `<span class="pick-chip excl">exc ${escAttr(o.label)}<button type="button" onclick="dupRemove(this,'excl','${o.id}')">×</button></span>`).join('')
+       || '<span style="font-size:12px;color:var(--t3)">不排除</span>');
+  const [kwBtn, exBtn] = row.querySelectorAll('.pick-dd');
+  kwBtn._opts = [...inc.filter(o => !c.kw.includes(o.id)).map(o => ({ value: o.id, label: o.label + o.tag })),
+    { value: '__new__', label: '＋ Create new keyword group…', action: true },
+    { value: '__newaud__', label: '＋ Create new LAA audience…', action: true }];
+  exBtn._opts = [...exc.filter(o => !(c.excl || []).includes(o.id)).map(o => ({ value: o.id, label: o.label })),
+    ...(c.excl === null || c.kw.length ? [] : [{ value: '__keep__', label: '↺ 沿用原本的 Exclude', action: true }]),
+    { value: '__none__', label: '∅ 不排除任何受众', action: true },
+    { value: '__new__', label: '＋ Create new audience…', action: true }];
+}
+let dupNewTarget = null;   // copy that asked for "Create new …"
+function dupKwAdd(btn) {
+  const { row, p, c } = dupCopyOf(btn), v = btn.value;
+  if (v === '__new__') { dupNewTarget = c; kwTargetCard = null; openKwModal(); return; }
+  if (v === '__newaud__') { dupNewTarget = c; audTargetCard = null; openAudModal(); return; }
+  c.kw = [...c.kw, v]; refreshDupRow(row, p, c);
+}
+function dupExclAdd(btn) {
+  const { row, p, c } = dupCopyOf(btn), v = btn.value;
+  if (v === '__new__') { dupNewTarget = c; audTargetCard = null; openAudModal(); return; }
+  if (v === '__keep__') c.excl = null;
+  else if (v === '__none__') c.excl = [];
+  else c.excl = [...(c.excl || []), v];
+  refreshDupRow(row, p, c);
+}
+function dupRemove(el, key, id) {
+  const { row, p, c } = dupCopyOf(el);
+  c[key] = c[key].filter(x => x !== id);
+  refreshDupRow(row, p, c);
+}
+function dupDel(el) {
+  const { p, c } = dupCopyOf(el);
+  p.copies.splice(p.copies.indexOf(c), 1);
+  if (!p.copies.length) dupPicked.splice(dupPicked.indexOf(p), 1);
+  renderDupList(); renderDupPlan();
+}
+function dupAddCopy(pi) {
+  const p = dupPicked[pi], last = p.copies[p.copies.length - 1];
+  p.copies.push(last ? { ...last, kw: [...last.kw], excl: last.excl && [...last.excl], nameTouched: false } : newDupCopy(p.src));
+  renderDupPlan();
+}
+function renderDupPlan() {
+  const box = document.getElementById('dup-plan');
+  if (!box) return;
+  if (!dupPicked.length) { box.innerHTML = '<div class="dup-empty">先在上面勾选要复制的 Ad set。</div>'; updateDupButton(); return; }
+  const n = dupPicked.reduce((s, p) => s + p.copies.length, 0), total = dupJobs().length;
+  box.innerHTML = (n > 1 ? `<div class="dup-bulk"><span>已选 ${dupPicked.length} 个 Ad set，共 ${n} 份${total !== n ? `（拆开后 ${total} 个 Ad set）` : ''}</span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="dupApplyFirst()" title="Include / Exclude / 预算 / 年龄 都跟第一份一样，名字会跟着改">⇣ 把第一份的设置套用到全部</button>
+      <span class="dup-allbud">统一预算 RM <input type="number" id="dup-all-budget" min="1" step="1" value="${dupAllBudget}" placeholder="例如 10" oninput="dupAllBudget=this.value" onkeydown="if(event.key==='Enter')dupApplyBudget()">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="dupApplyBudget()">套用到全部</button></span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="dupClearAll()">全部取消</button></div>` : '')
+    + dupPicked.map((p, pi) => `<div class="dup-src">
+    <div class="dup-src-head"><div><div class="dup-src-name">${escAttr(p.src.name)}</div><div class="dup-src-aud">${escAttr(srcAudText(p.src))}</div></div>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="dupAddCopy(${pi})">＋ 再加一份</button></div>
+    ${p.copies.map((c, ci) => dupRowHtml(pi, ci, c)).join('')}</div>`).join('');
+  box.querySelectorAll('.dup-row').forEach(r => { const p = dupPicked[+r.dataset.p]; refreshDupRow(r, p, p.copies[+r.dataset.c]); });
+  updateDupButton();
+}
+// One Ad set per Include. Keywords: one each. LAA: same source + window (e.g. all
+// "Purchase 90D" ranges) stay together in one Ad set; Purchase 90D vs Message 90D split.
+function laaOf(label) {
+  const m = String(label).trim().match(/^LAA\s+([\d.]+)%(?:\s*-\s*([\d.]+)%)?\s+(.+)$/i);
+  return m ? { lo: +m[1], hi: +(m[2] || m[1]), rest: m[3].trim() } : null;
+}
+function includeGroups(ids) {
+  const groups = [], byKey = {};
+  for (const o of orderedPicks(ids, includeOptions())) {
+    const l = laaOf(o.label);
+    if (!l) { groups.push([o.id]); continue; }
+    const k = l.rest.toLowerCase();
+    if (byKey[k]) byKey[k].push(o.id); else groups.push(byKey[k] = [o.id]);
+  }
+  return groups;
+}
+function includeAudLabel(ids) {
+  return mergedAudName(orderedPicks(ids, includeOptions()).map(o => {
+    const name = o.label.replace(/\s*\(.*?\)\s*$/, '').trim();
+    return { name, laa: laaOf(name) };
+  }));
+}
+function expandCopy(p, c) {
+  const groups = includeGroups(c.kw);
+  if (groups.length <= 1) return [{ p, c, orig: c }];
+  return groups.map(g => { const one = { ...c, kw: g, nameTouched: false }; one.name = dupName(p.src, one); return { p, c: one, orig: c }; });
+}
+function dupJobs() { const out = []; dupPicked.forEach(p => p.copies.forEach(c => out.push(...expandCopy(p, c)))); return out; }
+function updateDupButton() {
+  const n = dupJobs().length;
+  const b = document.getElementById('dup-submit');
+  b.disabled = !n;
+  b.textContent = n ? `复制 ${n} 个 Ad set` : '复制';
+}
+// Plain-language hint for the errors Meta returns most often
+function dupErrHint(msg) {
+  if (/1487202/.test(msg)) return '这个帖子所属的 Page，你的账号没有建广告的权限。请 Page 管理员在 Business 设置里给你（或这个工具用的账号）这个 Page 的广告权限，之后再按「重试失败的」。';
+  if (/3858634/.test(msg)) return '缺少已验证的广告主。现在复制时会自动补上，按「重试失败的」就好。';
+  if (/error (4|17|32|613|80004)\b/.test(msg)) return 'Meta 说调用太频繁。等几分钟再按「重试失败的」。';
+  return '';
+}
+let dupFailed = [];
+const dupStartMode = () => (document.querySelector('input[name="dup-start"]:checked') || {}).value || 'now';
+function dupStartIso() {
+  const v = document.getElementById('dup-start-time').value;
+  return dupStartMode() === 'at' && v ? `${v}:00+08:00` : '';
+}
+function dupStartChange() {
+  const inp = document.getElementById('dup-start-time'), at = dupStartMode() === 'at';
+  inp.disabled = !at;
+  if (at && !inp.value) {   // default: the next whole hour
+    const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0);
+    inp.value = `${ymd(d)}T${String(d.getHours()).padStart(2, '0')}:00`;
+  }
+  inp.min = (() => { const d = new Date(); return `${ymd(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; })();
+}
+async function submitDup() {
+  const jobs = dupJobs();
+  const bad = jobs.find(j => !j.c.name.trim() || !(j.c.budget > 0) || j.c.ageMin > j.c.ageMax);
+  if (bad) { alert('有一份的名字、预算或年龄不对，请检查'); return; }
+  if (dupStartMode() === 'at') {
+    const v = document.getElementById('dup-start-time').value;
+    if (!v) { alert('请选开始时间，或改回「马上开始」'); return; }
+    if (new Date(v) < new Date()) { alert('开始时间已经过了，请选以后的时间'); return; }
+  }
+  await runDupJobs(jobs);
+}
+async function runDupJobs(jobs) {
+  const btn = document.getElementById('dup-submit');
+  btn.disabled = true;
+  const acctNum = currentAccountId().replace('act_', '');
+  // One progress panel at the bottom: bar + a line per Ad set
+  const box = document.getElementById('dup-results');
+  box.innerHTML = `<div class="dup-prog">
+      <div class="dup-prog-head"><span class="dup-prog-title">复制中…</span><span class="dup-prog-count">0 / ${jobs.length}</span></div>
+      <div class="prog-bar-wrap"><div class="progress-bar" id="dup-bar" style="width:0%"></div></div>
+      <div class="dup-prog-list">${jobs.map((j, i) => `<div class="dup-prog-row" id="dup-pr-${i}">
+        <span class="ic">○</span><span class="nm">${escAttr(j.c.name.trim())}</span><span class="st">等待中</span></div>`).join('')}</div>
+    </div>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  let ok = 0, done = 0;
+  dupFailed = [];
+  const paint = () => {
+    document.getElementById('dup-bar').style.width = (done / jobs.length * 100) + '%';
+    box.querySelector('.dup-prog-count').textContent = `${done} / ${jobs.length}` + (done ? `　✓ ${ok}　${done - ok ? '✗ ' + (done - ok) : ''}` : '');
+  };
+  for (const [i, j] of jobs.entries()) {
+    const row = document.getElementById('dup-pr-' + i), ic = row.querySelector('.ic'), st = row.querySelector('.st');
+    row.className = 'dup-prog-row run'; ic.textContent = ''; st.textContent = '复制中…';
+    try {
+      const r = await fetch('/api/bulk/duplicate-adset', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
+        account_id: currentAccountId(), source_adset_id: j.p.src.id, name: j.c.name.trim(),
+        daily_budget: j.c.budget, age_min: j.c.ageMin, age_max: j.c.ageMax,
+        include_ids: j.c.kw.length ? orderedPicks(j.c.kw, includeOptions()).map(o => o.id) : null,
+        exclude_ids: j.c.excl, existing_post: true, start_time: dupStartIso(),
+        page_id: j.c.page && j.c.page !== (j.p.src.page_id || '') ? j.c.page : '' }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || r.status);
+      ok++;
+      row.className = 'dup-prog-row ok'; ic.textContent = '✓';
+      st.innerHTML = (d.page_id ? `${escAttr(pageName(d.page_id))} · ` : '') + `Ad set 暂停 · ${d.ads.length} 个广告开启 · ${d.start_time ? '⏰ ' + (t => `${t.getDate()}/${t.getMonth() + 1} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`)(new Date(d.start_time)) + ' 开始 · ' : ''}<a href="https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${acctNum}&selected_adset_ids=${d.adset_id}" target="_blank">Ads Manager</a>`
+        + (d.warnings.length ? ` <span class="warn" title="${escAttr(d.warnings.join('\n'))}">${d.warnings.length}</span>` : '');
+    } catch (e) {
+      row.className = 'dup-prog-row err'; ic.textContent = '✗';
+      const hint = dupErrHint(e.message);
+      st.innerHTML = (hint ? `<b>${escAttr(hint)}</b><br>` : '') + `<span>${escAttr(e.message)}</span>`;
+      dupFailed.push(j);
+    }
+    done++; paint();
+  }
+  box.querySelector('.dup-prog-title').textContent = ok === jobs.length ? `✓ 全部完成，${ok} 个 Ad set 已复制（Ad set 暂停，广告开启）` : `完成：${ok} 个成功，${jobs.length - ok} 个失败`;
+  if (dupFailed.length) box.querySelector('.dup-prog').insertAdjacentHTML('beforeend',
+    `<div style="margin-top:10px;text-align:right"><button type="button" class="dup-go" style="padding:9px 18px" onclick="runDupJobs(dupFailed.slice())">↻ 重试失败的 ${dupFailed.length} 个</button></div>`);
+  // Like Create new: clear the picks that were copied; keep any that failed so they can be retried.
+  const failed = new Set(dupFailed.map(j => j.orig || j.c)), ran = new Set(jobs.map(j => j.orig || j.c));
+  let cleared = 0;
+  for (let pi = dupPicked.length - 1; pi >= 0; pi--) {
+    const p = dupPicked[pi], before = p.copies.length;
+    p.copies = p.copies.filter(c => !(ran.has(c) && !failed.has(c)));
+    cleared += before - p.copies.length;
+    if (!p.copies.length) dupPicked.splice(pi, 1);
+  }
+  if (cleared) {
+    renderDupList(); renderDupPlan();
+    box.querySelector('.dup-prog-head').insertAdjacentHTML('afterend', `<div style="margin:6px 0 4px;color:var(--t2)">已经取消勾选复制好的 Ad set${dupFailed.length ? '，失败的还留着可以重试' : ''}，可以直接选下一批。</div>`);
+  }
+  btn.disabled = false;
+  updateDupButton();
+}
+
+// ── Facebook Pages ───────────────────────────────────────────────────────
+let fbPages = [], createPageId = '';
+const pageName = id => (fbPages.find(p => p.id === id) || {}).name || (id ? 'Page ' + id : '');
+const pageImg = (p, sz = 22) => p && p.picture ? `<img src="${escAttr(p.picture)}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;flex-shrink:0">` : '';
+async function loadPages() {
+  const box = document.getElementById('page-pick');
+  try {
+    const r = await fetch('/api/bulk/pages?account_id=' + encodeURIComponent(currentAccountId()));
+    fbPages = r.ok ? await r.json() : [];
+  } catch (e) { fbPages = []; }
+  const def = fbPages.find(p => p.default) || (fbPages.length === 1 ? fbPages[0] : null);   // never guess between several Pages
+  createPageId = def ? def.id : '';
+  renderPagePick();
+  if (dupAdsets.length) { renderDupList(); renderDupPlan(); }
+}
+function renderPagePick() {
+  const box = document.getElementById('page-pick');
+  if (!box) return;
+  if (!fbPages.length) { box.innerHTML = '<div class="page-note">读不到 Facebook Page</div>'; return; }
+  box.innerHTML = fbPages.map(p => `<button type="button" class="page-opt${p.id === createPageId ? ' on' : ''}" onclick="createPageId='${p.id}';renderPagePick()">
+      ${pageImg(p, 28)}<span><b>${escAttr(p.name)}</b>${p.default ? '<small>这个账户平常用的</small>' : ''}</span></button>`).join('')
+    + (createPageId ? '' : '<div class="page-note" style="color:var(--red);font-weight:600">请选这个账户要用的 Page（选一次，之后会记住）</div>')
+    + '<div class="page-note">只列出这个工具有权限的 Page。要加别的 Page：在 Business 设置把那个 Page 分配给工具用的 System user。</div>';
+}
+
+// ── Video pre-upload to Meta: starts as soon as a video is picked ─────────
+// Copy into the tool with a progress %, then the server queues it for Meta (one at a time).
+function uploadToTool(file, onPct) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest(), fd = new FormData();
+    fd.append('file', file);
+    x.open('POST', '/api/bulk/upload-image');
+    x.upload.onprogress = e => { if (e.lengthComputable) onPct(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300) resolve(d); else reject(new Error(d.detail || ('HTTP ' + x.status))); };
+    x.onerror = () => reject(new Error('网络错误'));
+    x.send(fd);
+  });
+}
+const preState = {};   // media id -> latest status from the server
+let preTimer = null;
+async function startPreupload(id) {
+  preState[id] = { status: 'queued' };
+  paintAllPre();
+  try {
+    const r = await fetch('/api/bulk/preupload', { method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ media_id: id, account_id: currentAccountId() }) });
+    const d = await r.json();
+    preState[id] = r.ok ? d : { status: 'error', error: d.detail || r.status };
+  } catch (e) { preState[id] = { status: 'error', error: e.message }; }
+  paintAllPre();
+  if (!preTimer) preTimer = setInterval(pollPre, 2000);
+}
+async function pollPre() {
+  const ids = Object.keys(preState).filter(id => ['queued', 'uploading', 'processing'].includes(preState[id].status));
+  if (!ids.length) { clearInterval(preTimer); preTimer = null; return; }
+  try {
+    const r = await fetch(`/api/bulk/preupload-status?account_id=${encodeURIComponent(currentAccountId())}&ids=${ids.join(',')}`);
+    const d = await r.json();
+    for (const id of ids) if (d[id]) preState[id] = d[id];
+  } catch (e) {}
+  paintAllPre();
+}
+const mb = n => (n / 1048576).toFixed(0);
+function paintPre(el, st) {
+  if (!el) return;
+  el.style.display = '';
+  const bar = el.querySelector('i'), txt = el.querySelector('.pre-txt');
+  let pct = 0, t = '', cls = '';
+  switch (st.status) {
+    case 'local': pct = st.pct; t = `复制进工具：${st.pct}%`; break;
+    case 'queued': t = st.ahead ? `排队等传到 Meta（前面还有 ${st.ahead} 支）` : '准备传到 Meta…'; break;
+    case 'uploading': pct = st.size ? Math.floor(st.sent / st.size * 100) : 0; t = `传到 Meta：${pct}%（${mb(st.sent || 0)} / ${mb(st.size || 0)} MB）`; break;
+    case 'processing': pct = 100; t = '已传完，Meta 正在处理视频…'; break;
+    case 'ready': pct = 100; t = '✓ 已传到 Meta，可以建广告'; cls = 'ok'; break;
+    case 'error': t = `✗ 传到 Meta 失败：${st.error || ''}（按 Create 时会重新传）`; cls = 'err'; break;
+  }
+  bar.style.width = pct + '%';
+  txt.textContent = t;
+  el.className = 'pre-prog ' + cls;
+}
+function paintAllPre() { document.querySelectorAll('.pre-prog[data-pre]').forEach(el => { const st = preState[el.dataset.pre]; if (st) paintPre(el, st); }); }
+// switching account: the video has to go to the new account's library too
+function repreuploadAll() {
+  Object.keys(preState).forEach(id => startPreupload(id));
+}
+// ── Init ───────────────────────────────────────────────────────────────────
+setMode(/^\/duplicate/.test(location.pathname) ? 'dup' : 'create');
+localStorage.removeItem('bulk:uploader');   // the name is typed each time, never pre-filled (user, 2026-12-08)
+loadAccounts();
+
+// ── Liquid Glass cursor tracking ───────────────────────────────────────────
+// Tracks mouse position over any .liq-track element and updates --lx / --ly
+// CSS custom properties so the specular highlight follows the cursor.
+function attachLiquidGlass(el) {
+  el.addEventListener('mousemove', e => {
+    const r = el.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width  * 100).toFixed(1) + '%';
+    const y = ((e.clientY - r.top)  / r.height * 100).toFixed(1) + '%';
+    el.style.setProperty('--lx', x);
+    el.style.setProperty('--ly', y);
+  });
+  el.addEventListener('mouseleave', () => {
+    el.style.setProperty('--lx', '50%');
+    el.style.setProperty('--ly', '18%');
+  });
+}
+
+// Apply to all liquid glass interactive elements now + after any DOM changes
+function initLiquidGlass() {
+  document.querySelectorAll(
+    '.dest-btn, .same-toggle-strip, .back-btn, .btn-ghost, #submit-btn'
+  ).forEach(attachLiquidGlass);
+}
+
+initLiquidGlass();
+
+// Re-attach after dynamic content (ind-panels rebuild, etc.)
+const _liqObserver = new MutationObserver(() => initLiquidGlass());
+_liqObserver.observe(document.body, { childList: true, subtree: true });
+</script>
+<script>
+// Start time: shown and sent as GMT+8 (the ad accounts' time zone), whatever the computer's zone.
+function gmt8Parts(ms) {
+  const d = new Date(ms + 8 * 3600 * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+function initStartTime() {
+  const nextHour = Math.ceil(Date.now() / 3600000) * 3600000;
+  document.getElementById('start-time').value = gmt8Parts(nextHour);
+}
+function startTimeIso() {
+  const v = document.getElementById('start-time').value;
+  return v ? `${v}:00+08:00` : '';
+}
+initStartTime();
+initAdsetSettings(); loadNameFormats(); refreshCampaignPreviews();
+</script>
+<script src="/static/nav.js?v=6"></script>
+</body>
+</html>

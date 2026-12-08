@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta 字et="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copy Library — Meta Ads</title>
+  <style>
+    :root {--bg: #141415; --surf: #19191b; --surf-2: #232325; --bdr: rgba(255,255,255,0.12); --bdr-m: rgba(255,255,255,0.20); --t1: #ededed; --t2: #a1a1a6; --t3: #a1a1a6; --brand: #FB8404; --brand-soft: rgba(251,132,4,0.12); --green: #22c55e; --red: #ef4444;}
+    * { box-sizing: border-box;   margin: 0;   padding: 0;}
+    body { background: var(--bg);   color: var(--t1);   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;   min-height: 100vh;}
+    main { max-width: 1000px;   margin: 0 auto;   padding: 28px 20px 60px;   display: flex;   flex-direction: column;   gap: 20px;}
+    h1 { font-size: 22px;   font-weight: 700;}
+    h1 + p { color: var(--t3);   margin-top: 4px;}
+    .tabs { display: flex;   gap: 6px;   background: var(--surf);   border: 1px solid var(--bdr);   border-radius: 12px;   padding: 5px;}
+    .tab { flex: 1;   padding: 10px;   border: none;   border-radius: 8px;   background: transparent;   color: var(--t3);   font: inherit;   font-weight: 600;   cursor: pointer;}
+    .tab.active { background: var(--brand);   color: var(--on-brand);}
+    .panel { background: var(--surf);   border: 1px solid var(--bdr);   border-radius: 14px;   padding: 18px;}
+    .panel h2 { font-size: 15px;   margin-bottom: 12px;}
+    label { display: block;   font-size:12px;   font-weight: 700;   letter-spacing:0;   text-transform:none;   color: var(--t3);   margin: 10px 0 6px;}
+    input, textarea { width: 100%;   background: var(--surf-2);   border: 1px solid var(--bdr-m);   border-radius: 10px;   color: var(--t1);   font: inherit;   padding: 10px 12px;}
+    textarea { min-height: 140px;   resize: vertical;   line-height: 1.55;}
+    input:focus, textarea:focus { outline: none;   border-color: var(--brand);  box-shadow:none;}
+    .row { display: flex;   align-items: center;   gap: 8px;   flex-wrap: wrap;   margin-top: 12px;}
+    .btn { border: 1px solid var(--bdr-m);   border-radius: 9px;   padding: 8px 15px;   background: rgba(255,255,255,.06);   color: var(--t1);   font: inherit;   font-size: 13px;   font-weight: 600;   cursor: pointer;}
+    .btn:hover { background: rgba(255,255,255,.11);}
+    .btn-primary { background: var(--brand);   border-color: var(--brand);   color: #1a1208;}
+    .btn-primary:hover { background: #ff9a2e;}
+    .btn-danger { color: var(--red);   border-color: rgba(239,68,68,.4);}
+    .note { font-size: 12px;   color: var(--t3);   min-height: 18px;}
+    .note.ok { color: var(--green);} .note.err { color: var(--red);}
+    .toolbar { display: flex;   gap: 10px;   align-items: center;}
+    .toolbar input { flex: 1;}
+    .count { color: var(--t3);   font-size: 13px;   white-space: nowrap;}
+    .list { display: flex;   flex-direction: column;   gap: 10px;}
+    .item { background: var(--surf);   border: 1px solid var(--bdr);   border-radius: 12px;   padding: 14px 16px;}
+    .item-head { display: flex;   align-items: flex-start;   justify-content: space-between;   gap: 12px;}
+    .item-name { font-weight: 700;   font-size: 15px;}
+    .item-name.unnamed { color: var(--t3);   font-weight: 500;   font-style: italic;}
+    .item-meta { font-size: 12px;   color: var(--t3);   margin-top: 2px;}
+    .item-text { margin-top: 8px;   color: var(--t2);   white-space: pre-line;   max-height: 7.8em;   overflow: hidden;}
+    .item.expanded .item-text { max-height: none;}
+    .more { margin-top: 4px;   background: none;   border: none;   color: var(--brand);   font: inherit;   font-size: 12px;   cursor: pointer;   padding: 0;}
+    .item-actions { display: flex;   gap: 6px;   flex-shrink: 0;}
+    .acct-bar { padding: 14px 18px;}
+    .unassigned { font-size:12px;   font-weight: 700;   padding: 2px 8px;   border-radius: 999px;   color: #f59e0b;   background: rgba(245,158,11,.12);   margin-left: 6px;}
+    select { width: 100%;   background: var(--surf-2);   border: 1px solid var(--bdr-m);   border-radius: 10px;   color: var(--t1);   font: inherit;   padding: 10px 12px;}
+    .tpl-btns { display: flex;   flex-wrap: wrap;   gap: 6px;   margin-top: 8px;}
+    .tpl-btn { font-size: 12px;   padding: 3px 10px;   border-radius: 999px;   border: 1px solid var(--bdr-m);   color: var(--t2);}
+    .tpl-name-row { display: flex;   gap: 8px;   align-items: center;   margin-top: 10px;}
+    .tpl-name-row input { flex: 1;}
+    .badge { font-size:12px;   font-weight: 700;   padding: 2px 8px;   border-radius: 999px;}
+    .badge.none { color: var(--t3);   border: 1px solid var(--bdr-m);}
+    .badge.saved { color: var(--green);   background: rgba(34,197,94,.12);}
+    .badge.newest { color: #fff;   background: #e8772e;}
+    .badge.old { color: #fbbf24;   background: rgba(251,191,36,.14);}
+    .badge.meta { color: #60a5fa;   background: rgba(96,165,250,.12);}
+    .empty { color: var(--t3);   text-align: center;   padding: 30px;}
+    [hidden] { display: none !important;}
+    .chips { display: flex;   flex-wrap: wrap;   gap: 6px;   margin-top: 8px;}
+    .chip { font-size: 12px;   padding: 4px 10px;   border-radius: 999px;   background: var(--brand-soft);   color: var(--t1);   cursor: pointer;}
+    .chip.static { cursor: default;   background: rgba(255,255,255,.06);   color: var(--t2);}
+    .results { max-height: 240px;   overflow-y: auto;   margin-top: 8px;   display: flex;   flex-direction: column;   gap: 2px;}
+    .res-row { display: flex;   justify-content: space-between;   gap: 10px;   padding: 7px 10px;   border-radius: 8px;   cursor: pointer;   font-size: 13px;}
+    .res-row:hover { background: rgba(255,255,255,.06);}
+    .res-row small { color: var(--t3);   white-space: nowrap;}
+    .builtin { font-size:12px;   font-weight: 700;   padding: 2px 8px;   border-radius: 999px;   color: var(--t3);   border: 1px solid var(--bdr-m);   margin-left: 6px;}
+  </style>
+<link rel="stylesheet" href="/static/theme.css?v=3">
+</head>
+<body>
+<main>
+  <div>
+    <h1>Copy Library</h1>
+    <p>存好的文案、Headline、关键词组和排除受众，每个广告账户分开。只会在 Create new 里出现在自己的账户。</p>
+  </div>
+
+  <div class="panel acct-bar">
+    <label for="tpl-account">广告账户</label>
+    <select id="tpl-account" onchange="onAccountChange()"></select>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" id="tab-copy" aria-selected="true" onclick="setKind('copy')">文案</button>
+    <button class="tab" role="tab" id="tab-headline" aria-selected="false" onclick="setKind('headline')">Headline</button>
+    <button class="tab" role="tab" id="tab-template" aria-selected="false" onclick="setKind('template')">Message template</button>
+    <button class="tab" role="tab" id="tab-keyword" aria-selected="false" onclick="setKind('keyword')">关键词组</button>
+    <button class="tab" role="tab" id="tab-audience" aria-selected="false" onclick="setKind('audience')">排除受众</button>
+  </div>
+
+  <section id="kw-view" hidden>
+    <div class="panel">
+      <h2>新增关键词组</h2>
+      <label for="kw-name">名称 <span style="text-transform:none;letter-spacing:0;font-weight:400">（campaign 名称里的 {audience}）</span></label>
+      <input id="kw-name" maxlength="40" placeholder="例如：早餐">
+      <label for="kw-q">兴趣</label>
+      <input id="kw-q" placeholder="搜 Meta 兴趣，例如 breakfast" oninput="kwSearch()">
+      <div class="chips" id="kw-chips"></div>
+      <div class="results" id="kw-results"></div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="addKw()">存进 Library</button>
+        <span class="note" id="kw-note" role="status"></span>
+      </div>
+    </div>
+    <div class="list" id="kw-list" style="margin-top:14px"></div>
+  </section>
+
+  <section id="aud-view" hidden>
+    <div class="panel">
+      <h2>新增排除受众</h2>
+      <p class="note">从 Ads Manager 选真的受众。名称会自动填好，不含产品名（例如“Engaged 180D”“LAA 2% Purchase 90D”），想改可以改。Campaign 名称会显示成“exc {name}".</p>
+      <label for="aud-name">名称</label>
+      <input id="aud-name" maxlength="60" placeholder="选了受众会自动填，例如 Engaged 180D" oninput="this.dataset.touched = this.value ? '1' : ''">
+      <label for="aud-q">Ads Manager 里的受众</label>
+      <input id="aud-q" placeholder="筛选，例如 message 30" oninput="renderAudOptions()">
+      <div class="chips" id="aud-chips"></div>
+      <div class="results" id="aud-results"></div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="addAud()">存进 Library</button>
+        <span class="note" id="aud-note" role="status"></span>
+      </div>
+    </div>
+    <div class="list" id="aud-list" style="margin-top:14px"></div>
+  </section>
+
+  <section id="tpl-view" hidden>
+    <div class="panel">
+      <p class="note">模板是从这个账户最近 60 天建过或改过的广告里读出来的，最新用到的排最前面。Meta 不让工具直接读 Ads Manager 的模板列表，所以<strong>新建或改过的模板，要先有一个广告用上它（新建或把旧广告换模板都可以）才会出现在这里</strong>。名字只存在这个工具里，不会改 Ads Manager。</p>
+      <button class="btn" id="tpl-refresh" onclick="loadTemplates(true)" style="margin-top:8px">重新从广告读取</button>
+    </div>
+    <div class="list" id="tpl-list" style="margin-top:14px"></div>
+  </section>
+
+  <section class="panel" id="add-panel">
+    <h2 id="add-title">新增文案</h2>
+    <label for="new-name">名称</label>
+    <input id="new-name" maxlength="60" placeholder="例如：文案67 / 双11 促销">
+    <label for="new-text" id="new-text-label">文案</label>
+    <textarea id="new-text" placeholder="在这里写广告文案"></textarea>
+    <div class="row">
+      <button class="btn btn-primary" onclick="addItem()">存进 Library</button>
+      <span class="note" id="add-note" role="status"></span>
+    </div>
+  </section>
+
+  <div class="toolbar" id="text-toolbar">
+    <input id="search" type="search" placeholder="搜名称或内容" oninput="render()" aria-label="搜索">
+    <span class="count" id="count"></span>
+  </div>
+  <div class="list" id="list"><div class="empty">读取中…</div></div>
+</main>
+
+<script src="/static/nav.js?v=6"></script>
+<script>
+let kind = 'copy';
+const data = { copy: [], headline: [] };
+const API = { copy: '/api/bulk/copies', headline: '/api/bulk/headlines' };
+const textOf = item => kind === 'copy' ? item.copy : item.headline;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const HASH = { template: '#templates', keyword: '#keywords', audience: '#audiences' };
+function setKind(k) {
+  kind = k;
+  const isTpl = k === 'template', isText = k === 'copy' || k === 'headline';
+  document.getElementById('tpl-view').hidden = !isTpl;
+  document.getElementById('kw-view').hidden = k !== 'keyword';
+  document.getElementById('aud-view').hidden = k !== 'audience';
+  document.getElementById('add-panel').hidden = !isText;
+  document.getElementById('text-toolbar').hidden = !isText;
+  document.getElementById('list').hidden = !isText;
+  history.replaceState(null, '', HASH[k] || location.pathname);
+  ['copy', 'headline', 'template', 'keyword', 'audience'].forEach(x => {
+    const tab = document.getElementById('tab-' + x);
+    tab.classList.toggle('active', x === k);
+    tab.setAttribute('aria-selected', x === k);
+  });
+  if (isTpl) { if (accountsReady) loadTemplates(); return; }
+  if (k === 'keyword') { if (accountsReady) loadKw(); return; }
+  if (k === 'audience') { if (accountsReady) loadAud(); return; }
+  document.getElementById('add-title').textContent = k === 'copy' ? '新增文案' : '新增 Headline';
+  document.getElementById('new-text-label').textContent = k === 'copy' ? '文案' : 'Headline';
+  const ta = document.getElementById('new-text');
+  ta.placeholder = k === 'copy' ? '在这里写广告文案' : '在这里写 Headline';
+  ta.style.minHeight = k === 'copy' ? '140px' : '60px';
+  document.getElementById('add-note').textContent = '';
+  render();
+}
+
+const acct = () => document.getElementById('tpl-account').value || '';
+const acctName = () => (s => s.options[s.selectedIndex]?.text || '')(document.getElementById('tpl-account'));
+function onAccountChange() {
+  if (kind === 'template') loadTemplates();
+  else if (kind === 'keyword') loadKw();
+  else if (kind === 'audience') loadAud();
+  else load();
+}
+async function load() {
+  document.getElementById('list').innerHTML = '<div class="empty">读取中…</div>';
+  for (const k of ['copy', 'headline']) {
+    try { const r = await fetch(API[k] + '?account_id=' + encodeURIComponent(acct())); data[k] = r.ok ? await r.json() : []; }
+    catch (e) { data[k] = []; }
+  }
+  render();
+}
+
+function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const items = data[kind].filter(it => !q || (it.name || '').toLowerCase().includes(q) || textOf(it).toLowerCase().includes(q));
+  document.getElementById('count').textContent = `${items.length} / ${data[kind].length} 条`;
+  const list = document.getElementById('list');
+  if (!items.length) {
+    list.innerHTML = `<div class="empty">${data[kind].length ? '没有符合搜索的' : (kind === 'copy' ? '还没有文案' : '还没有 Headline')}</div>`;
+    return;
+  }
+  list.innerHTML = items.map(it => `
+    <div class="item" data-id="${esc(it.id)}">
+      <div class="item-head">
+        <div>
+          <div class="item-name ${it.name ? '' : 'unnamed'}">${esc(it.name || '还没有名称，按「编辑」加')}${it.account_id ? '' : '<span class="unassigned" title="账户分开之前存的，每个账户都会出现">未分配</span>'}</div>
+          <div class="item-meta">${esc((it.updated_at || it.created_at || '').slice(0, 10))}${it.updated_at ? ' (edited)' : ''} · ${textOf(it).length} 字${it.source ? ' · ' + esc(it.source) : ''}</div>
+        </div>
+        <div class="item-actions">
+          ${it.account_id ? '' : `<button class="btn btn-edit" onclick="assignItem('${esc(it.id)}')">移到这个账户</button>`}
+          <button class="btn btn-edit" onclick="startEdit('${esc(it.id)}')">编辑</button>
+          <button class="btn btn-danger" onclick="removeItem('${esc(it.id)}')">删除</button>
+        </div>
+      </div>
+      <div class="item-text">${esc(textOf(it))}</div>
+      ${kind === 'copy' && textOf(it).split('\n').length > 5 ? `<button class="more" onclick="this.parentElement.classList.toggle('expanded');this.textContent=this.parentElement.classList.contains('expanded')?'收起':'展开全部'">展开全部</button>` : ''}
+    </div>`).join('');
+}
+
+async function addItem() {
+  const name = document.getElementById('new-name').value.trim();
+  const text = document.getElementById('new-text').value.trim();
+  const note = document.getElementById('add-note');
+  if (!name || !text) { note.className = 'note err'; note.textContent = '名称和内容都要填'; return; }
+  const r = await fetch(API[kind], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, text, account_id: acct() }) });
+  if (!r.ok) { note.className = 'note err'; note.textContent = '存不了（' + r.status + ')'; return; }
+  data[kind].unshift(await r.json());
+  document.getElementById('new-name').value = '';
+  document.getElementById('new-text').value = '';
+  note.className = 'note ok'; note.textContent = `✓ 已存「${name}」`;
+  render();
+}
+
+function startEdit(id) {
+  const it = data[kind].find(x => x.id === id);
+  const el = document.querySelector(`.item[data-id="${CSS.escape(id)}"]`);
+  el.innerHTML = `
+    <label for="edit-name">名称</label>
+    <input id="edit-name" maxlength="60" value="${esc(it.name || '')}">
+    <label for="edit-text">${kind === 'copy' ? '文案' : 'Headline'}</label>
+    <textarea id="edit-text" style="min-height:${kind === 'copy' ? '200px' : '60px'}">${esc(textOf(it))}</textarea>
+    <div class="row">
+      <button class="btn btn-primary" onclick="saveEdit('${esc(id)}')">保存修改</button>
+      <button class="btn" onclick="render()">取消</button>
+      <span class="note" id="edit-note" role="status"></span>
+    </div>`;
+  el.querySelector('#edit-name').focus();
+}
+
+async function saveEdit(id) {
+  const name = document.getElementById('edit-name').value.trim();
+  const text = document.getElementById('edit-text').value.trim();
+  const note = document.getElementById('edit-note');
+  if (!name || !text) { note.className = 'note err'; note.textContent = '名称和内容都要填'; return; }
+  const r = await fetch(`${API[kind]}/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, text }) });
+  if (!r.ok) { note.className = 'note err'; note.textContent = '存不了（' + r.status + ')'; return; }
+  const updated = await r.json();
+  data[kind] = data[kind].map(x => x.id === id ? updated : x);
+  render();
+}
+
+async function assignItem(id) {
+  const it = data[kind].find(x => x.id === id);
+  if (!confirm(`把「${it.name || textOf(it).slice(0, 30)}」移到 ${acctName()}？之后只会在这个账户出现。`)) return;
+  const r = await fetch(`${API[kind]}/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: it.name || textOf(it).slice(0, 30), text: textOf(it), account_id: acct() }) });
+  if (!r.ok) { alert('移不了（' + r.status + ')'); return; }
+  const updated = await r.json();
+  data[kind] = data[kind].map(x => x.id === id ? updated : x);
+  render();
+}
+
+async function removeItem(id) {
+  const it = data[kind].find(x => x.id === id);
+  if (!confirm(`删除「${it.name || textOf(it).slice(0, 30)}」？删了不能复原。`)) return;
+  const r = await fetch(`${API[kind]}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!r.ok) { alert('删不了（' + r.status + ')'); return; }
+  data[kind] = data[kind].filter(x => x.id !== id);
+  render();
+}
+
+// ── Message templates ─────────────────────────────────────────────────────
+let accountsLoaded = false;
+let accountsReady = false;
+let templates = [];
+async function loadAccounts() {
+  accountsLoaded = true;
+  const sel = document.getElementById('tpl-account');
+  sel.innerHTML = '<option>读取账户中…</option>';
+  try {
+    const accounts = await fetch('/api/bulk/accounts').then(r => r.json());
+    sel.innerHTML = accounts.map(a => `<option value="${esc(a.id)}" ${a.is_default ? 'selected' : ''}>${esc(a.name)} — ${esc(a.id)}</option>`).join('');
+    accountsReady = true;
+    onAccountChange();
+  } catch (e) {
+    accountsLoaded = false;
+    sel.innerHTML = '<option>读不到账户</option>';
+  }
+}
+async function loadTemplates(refresh) {
+  const acct = document.getElementById('tpl-account').value;
+  const list = document.getElementById('tpl-list');
+  if (refresh !== 'poll') list.innerHTML = '<div class="empty">正在读取模板…</div>';
+  let d = {};
+  try {
+    d = await fetch('/api/bulk/message-templates?account_id=' + encodeURIComponent(acct) + (refresh === true ? '&refresh=true' : '')).then(r => r.json());
+    templates = d.templates || [];
+  } catch (e) { templates = []; }
+  renderTemplates();
+  clearTimeout(window._tplPoll);
+  if (d.scanning_older) {
+    list.insertAdjacentHTML('afterbegin', '<div class="note">正在读取这个账户更早的广告，以前用过的模板会自动补上来（广告多的账户要几分钟）。</div>');
+    window._tplPoll = setTimeout(() => { if (document.getElementById('tpl-account').value === acct) loadTemplates('poll'); }, 30000);
+  }
+}
+function renderTemplates() {
+  const list = document.getElementById('tpl-list');
+  if (!templates.length) { list.innerHTML = '<div class="empty">这个账户的广告里还没有找到模板。</div>'; return; }
+  list.innerHTML = templates.map((t, i) => {
+    const badge = t.name_source === 'meta' ? '<span class="badge meta">From Ads Manager</span>'
+      : t.saved_name ? '<span class="badge saved">已命名</span>' : '<span class="badge none">还没有名称</span>';
+    return `
+    <div class="item">
+      <div class="item-head">
+        <div>
+          <div class="item-name ${t.name ? '' : 'unnamed'}">${esc(t.name || t.fallback)}</div>
+          <div class="item-meta">${i === 0 ? '<span class="badge newest">最新用到</span> ' : ''}${t.ads} 个广告用过${t.last_used ? ' · 最后一次 ' + t.last_used.split('-').reverse().join('/') : ''}</div>
+        </div>
+        ${badge}
+      </div>
+      <div class="item-text">${esc(t.text || '（没有开场白）')}</div>
+      ${(t.text || '').split('\n').length > 5 ? `<button class="more" onclick="this.parentElement.classList.toggle('expanded');this.textContent=this.parentElement.classList.contains('expanded')?'收起':'展开全部'">展开全部</button>` : ''}
+      ${t.buttons.length ? `<div class="tpl-btns">${t.buttons.map(b => `<span class="tpl-btn">${esc(b)}</span>`).join('')}</div>` : ''}
+      <div class="tpl-name-row">
+        <input id="tpl-name-${i}" maxlength="60" placeholder="和 Ads Manager 一样的名称，例如 Template A" value="${esc(t.saved_name || '')}" aria-label="模板名称"
+               onkeydown="if(event.key==='Enter')saveTemplateName(${i})">
+        <button class="btn btn-primary" onclick="saveTemplateName(${i})">保存名称</button>
+        <span class="note" id="tpl-note-${i}" role="status"></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function saveTemplateName(i) {
+  const t = templates[i];
+  const name = document.getElementById('tpl-name-' + i).value.trim();
+  const note = document.getElementById('tpl-note-' + i);
+  const r = await fetch('/api/bulk/template-name', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tpl_key: t.tpl_key, name }),
+  });
+  if (!r.ok) { note.className = 'note err'; note.textContent = '存不了（' + r.status + ')'; return; }
+  t.saved_name = name;
+  if (t.name_source !== 'meta') { t.name = name; t.name_source = name ? 'saved' : ''; }
+  renderTemplates();
+  const n2 = document.getElementById('tpl-note-' + i);
+  n2.className = 'note ok'; n2.textContent = name ? '✓ 已存' : '✓ 名称已清除';
+}
+
+// ── Keyword groups ────────────────────────────────────────────────────────
+let kwGroups = [], kwPicked = [], kwTimer = null;
+async function loadKw() {
+  const list = document.getElementById('kw-list');
+  list.innerHTML = '<div class="empty">读取中…</div>';
+  try { kwGroups = await fetch('/api/bulk/keyword-groups?account_id=' + encodeURIComponent(acct())).then(r => r.json()); }
+  catch (e) { kwGroups = []; }
+  renderKw();
+}
+function renderKw() {
+  const list = document.getElementById('kw-list');
+  if (!kwGroups.length) { list.innerHTML = '<div class="empty">还没有关键词组</div>'; return; }
+  list.innerHTML = kwGroups.map(k => `
+    <div class="item">
+      <div class="item-head">
+        <div><div class="item-name">${esc(k.label)}${k.custom ? '' : '<span class="builtin">内置</span>'}</div></div>
+        ${k.custom ? `<div class="item-actions"><button class="btn btn-danger" onclick="removeKw('${esc(k.id)}')">删除</button></div>` : ''}
+      </div>
+      <div class="chips">${(k.interests || []).length ? k.interests.map(i => `<span class="chip static">${esc(i)}</span>`).join('') : '<span class="note">没有关键词</span>'}</div>
+    </div>`).join('');
+}
+function kwSearch() {
+  clearTimeout(kwTimer);
+  kwTimer = setTimeout(async () => {
+    const q = document.getElementById('kw-q').value.trim();
+    const box = document.getElementById('kw-results');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    box.innerHTML = '<span class="note">搜索中…</span>';
+    try {
+      const r = await fetch('/api/bulk/interest-search?q=' + encodeURIComponent(q));
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || r.status);
+      kwResults = d;
+      box.innerHTML = d.map((i, n) => `<div class="res-row" onclick="kwPick(${n})"><span>${esc(i.name)} <small>${esc(i.path || '')}</small></span><small>${i.size ? Number(i.size).toLocaleString() : ''}</small></div>`).join('') || '<span class="note">没有符合的</span>';
+    } catch (e) { box.innerHTML = `<span class="note err">Search failed: ${esc(e.message)}</span>`; }
+  }, 350);
+}
+let kwResults = [];
+function kwPick(n) {
+  const i = kwResults[n];
+  if (i && !kwPicked.some(p => p.id === i.id)) kwPicked.push({ id: i.id, name: i.name });
+  renderKwChips();
+}
+function renderKwChips() {
+  document.getElementById('kw-chips').innerHTML = kwPicked.map((p, n) =>
+    `<span class="chip" title="Remove" onclick="kwPicked.splice(${n},1);renderKwChips()">${esc(p.name)} ×</span>`).join('');
+}
+async function addKw() {
+  const label = document.getElementById('kw-name').value.trim();
+  const note = document.getElementById('kw-note');
+  if (!label) { note.className = 'note err'; note.textContent = '请给关键词组取名称'; return; }
+  if (!kwPicked.length && !confirm('没有选兴趣。要存成没有关键词的组吗？')) return;
+  const r = await fetch('/api/bulk/keyword-groups', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account_id: acct(), label, interests: kwPicked }) });
+  if (!r.ok) { note.className = 'note err'; note.textContent = '存不了（' + r.status + ')'; return; }
+  kwPicked = []; renderKwChips();
+  document.getElementById('kw-name').value = ''; document.getElementById('kw-q').value = ''; document.getElementById('kw-results').innerHTML = '';
+  note.className = 'note ok'; note.textContent = `✓ 已存「${label}」`;
+  loadKw();
+}
+async function removeKw(id) {
+  const k = kwGroups.find(x => x.id === id);
+  if (!confirm(`删除关键词组「${k ? k.label : id}」？删了不能复原。`)) return;
+  const r = await fetch(`/api/bulk/keyword-groups/${encodeURIComponent(id)}?account_id=${encodeURIComponent(acct())}`, { method: 'DELETE' });
+  if (!r.ok) { alert('删不了（' + r.status + ')'); return; }
+  loadKw();
+}
+
+// ── Exclusion audiences ───────────────────────────────────────────────────
+let savedAuds = [], audPicked = [], acctAuds = {};
+async function loadAud() {
+  const list = document.getElementById('aud-list');
+  list.innerHTML = '<div class="empty">读取中…</div>';
+  audPicked = []; renderAudOptions();
+  try { savedAuds = await fetch('/api/bulk/saved-audiences?account_id=' + encodeURIComponent(acct())).then(r => r.json()); }
+  catch (e) { savedAuds = []; }
+  renderAud();
+  const a = acct();
+  if (!acctAuds[a]) {
+    document.getElementById('aud-results').innerHTML = '<span class="note">从 Ads Manager 读取受众中…</span>';
+    try {
+      const r = await fetch('/api/bulk/account-audiences?account_id=' + encodeURIComponent(a));
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || r.status);
+      acctAuds[a] = d;
+    } catch (e) { document.getElementById('aud-results').innerHTML = `<span class="note err">Could not load audiences: ${esc(e.message)}</span>`; return; }
+  }
+  renderAudOptions();
+}
+function renderAud() {
+  const list = document.getElementById('aud-list');
+  if (!savedAuds.length) { list.innerHTML = '<div class="empty">还没有存排除受众，可以在上面新增</div>'; return; }
+  list.innerHTML = [...savedAuds].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true, sensitivity: 'base' })).map(a => `
+    <div class="item">
+      <div class="item-head">
+        <div><div class="item-name">${a.kind === 'include' ? '' : 'exc '}${esc(a.name)}</div><div class="item-meta">${a.kind === 'include' ? 'Include (LAA)' : 'Exclude'} · ${a.audiences.length} audience${a.audiences.length === 1 ? '' : 's'} in Ads Manager</div></div>
+        <div class="item-actions"><button class="btn btn-danger" onclick="removeAud('${esc(a.id)}')">删除</button></div>
+      </div>
+      <div class="chips">${a.audiences.map(x => `<span class="chip static">${esc(x.name)}</span>`).join('')}</div>
+    </div>`).join('');
+}
+function renderAudOptions() {
+  const box = document.getElementById('aud-results'), all = acctAuds[acct()];
+  document.getElementById('aud-chips').innerHTML = audPicked.map((p, n) =>
+    `<span class="chip" title="Remove" onclick="audPicked.splice(${n},1);autoAudName();renderAudOptions()">${esc(p.name)} ×</span>`).join('');
+  if (!all) return;
+  const words = document.getElementById('aud-q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = all.filter(a => !audPicked.some(p => p.id === a.id) && words.every(w => a.name.toLowerCase().includes(w)));
+  box.innerHTML = list.slice(0, 300).map(a => `<div class="res-row" onclick="audPick('${esc(a.id)}')"><span>${esc(a.name)}</span><small>${esc((a.subtype || '').toLowerCase())}</small></div>`).join('')
+    || '<span class="note">没有符合的</span>';
+}
+// Name follows the first picked audience ("Engaged 180D", "LAA 2% Purchase 90D") until you type your own
+function autoAudName() {
+  const el = document.getElementById('aud-name');
+  if (!el || el.dataset.touched) return;
+  el.value = mergedAudName(audPicked);
+}
+// Same rule as the server: lookalikes with the same source merge their ranges,
+// 2% + 2%-4% + 4%-6% Purchase 90D -> "LAA 2%-6% Purchase 90D"; different items join with " + ".
+function mergedAudName(picks) {
+  const out = [], laa = {};
+  const pct = (lo, hi) => { const f = n => String(+n.toFixed(2)); return lo === hi ? f(hi) + '%' : f(lo) + '%-' + f(hi) + '%'; };
+  for (const p of picks) {
+    if (p.laa) {
+      const k = p.laa.rest;
+      if (!laa[k]) { laa[k] = [p.laa.lo, p.laa.hi]; out.push(['laa', k]); }
+      else { laa[k][0] = Math.min(laa[k][0], p.laa.lo); laa[k][1] = Math.max(laa[k][1], p.laa.hi); }
+    } else {
+      const sn = p.short || p.name;
+      if (!out.some(([t, v]) => t === 'x' && v === sn)) out.push(['x', sn]);
+    }
+  }
+  return out.map(([t, v]) => t === 'laa' ? `LAA ${pct(...laa[v])} ${v}` : v).join(' + ');
+}
+function audPick(id) {
+  const a = (acctAuds[acct()] || []).find(x => x.id === id);
+  if (a) audPicked.push({ id: a.id, name: a.name, short: a.short, laa: a.laa });
+  autoAudName();
+  renderAudOptions();
+}
+async function addAud() {
+  const name = document.getElementById('aud-name').value.trim();
+  const note = document.getElementById('aud-note');
+  if (!audPicked.length) { note.className = 'note err'; note.textContent = '至少选一个受众'; return; }
+  const r = await fetch('/api/bulk/saved-audiences', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account_id: acct(), name, audiences: audPicked }) });
+  const d = await r.json();
+  if (!r.ok) { note.className = 'note err'; note.textContent = d.detail || ('存不了（' + r.status + ')'); return; }
+  savedAuds.push(d); audPicked = [];
+  document.getElementById('aud-name').value = ''; document.getElementById('aud-name').dataset.touched = ''; document.getElementById('aud-q').value = '';
+  note.className = 'note ok'; note.textContent = `✓ 已存「exc ${d.name}」`;
+  renderAud(); renderAudOptions();
+}
+async function removeAud(id) {
+  const a = savedAuds.find(x => x.id === id);
+  if (!confirm(`删除「exc ${a ? a.name : id}」？Ads Manager 里的受众不会动。`)) return;
+  const r = await fetch(`/api/bulk/saved-audiences/${encodeURIComponent(id)}?account_id=${encodeURIComponent(acct())}`, { method: 'DELETE' });
+  if (!r.ok) { alert('删不了（' + r.status + ')'); return; }
+  savedAuds = savedAuds.filter(x => x.id !== id);
+  renderAud();
+}
+
+const KIND_BY_HASH = { '#templates': 'template', '#keywords': 'keyword', '#audiences': 'audience' };
+if (KIND_BY_HASH[location.hash]) setKind(KIND_BY_HASH[location.hash]);
+loadAccounts();
+</script>
+</body>
+</html>

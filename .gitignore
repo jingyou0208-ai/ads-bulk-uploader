@@ -1,0 +1,11 @@
+# secrets
+.env
+.env.*
+!.env.example
+codex-bridge/token
+# runtime
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+backend/app/static/library/
