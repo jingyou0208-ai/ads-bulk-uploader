@@ -328,6 +328,9 @@ async function loadTemplates(refresh) {
 function renderTemplates() {
   const list = document.getElementById('tpl-list');
   if (!templates.length) { list.innerHTML = '<div class="empty">这个账户的广告里还没有找到模板。</div>'; return; }
+const TPL_ST = {saved: '<span style="color:#15803d;font-weight:700">✓ 已保存</span>',
+  unsaved: '<span style="color:#dc2626;font-weight:700">⚠ 未保存 · Ads Manager 不会显示为已选中</span>',
+  old: '<span style="color:#dc2626;font-weight:700">⚠ 旧版本 · Ads Manager 不会显示为已选中</span>'};
   list.innerHTML = templates.map((t, i) => {
     const badge = t.name_source === 'meta' ? '<span class="badge meta">From Ads Manager</span>'
       : t.saved_name ? '<span class="badge saved">已命名</span>' : '<span class="badge none">还没有名称</span>';
@@ -336,7 +339,7 @@ function renderTemplates() {
       <div class="item-head">
         <div>
           <div class="item-name ${t.name ? '' : 'unnamed'}">${esc(t.name || t.fallback)}</div>
-          <div class="item-meta">${i === 0 ? '<span class="badge newest">最新用到</span> ' : ''}${t.ads} 个广告用过${t.last_used ? ' · 最后一次 ' + t.last_used.split('-').reverse().join('/') : ''}</div>
+          <div class="item-meta">${TPL_ST[t.status] ? TPL_ST[t.status] + ' · ' : ''}${t.ads} 个广告用过${t.last_used ? ' · 最后一次 ' + t.last_used.split('-').reverse().join('/') : ''}</div>
         </div>
         ${badge}
       </div>

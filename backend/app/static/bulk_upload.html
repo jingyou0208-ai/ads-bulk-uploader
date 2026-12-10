@@ -2003,6 +2003,9 @@ let selectedTplRaw = '';
 let detectedTpls = [];
 let tplNamesAvailable = true;
 
+const TPL_ST = {saved: '<span style="color:#15803d;font-weight:700">✓ 已保存</span>',
+  unsaved: '<span style="color:#dc2626;font-weight:700">⚠ 未保存 · Ads Manager 不会显示为已选中</span>',
+  old: '<span style="color:#dc2626;font-weight:700">⚠ 旧版本 · Ads Manager 不会显示为已选中</span>'};
 function renderTemplates() {
   const row  = document.getElementById('tpl-detect-row');
   const list = document.getElementById('tpl-detect-list');
@@ -2018,7 +2021,7 @@ function renderTemplates() {
     if (!t.name) return;
     cards.push(`<div role="button" tabindex="0" class="tpl-card ${selectedTplRaw === t.raw ? 'active' : ''}" onclick="pickTemplate(${i})" onkeydown="if(event.key==='Enter')pickTemplate(${i})" title="${esc(t.text || '')}">
       <div class="tpl-name">${esc(t.name)}</div>
-      <div class="tpl-meta">${t.last_used ? '最后一次 ' + t.last_used.split('-').reverse().join('/') + ' · ' : ''}${t.ads} 个广告用过</div></div>`);
+      <div class="tpl-meta">${TPL_ST[t.status] ? TPL_ST[t.status] + '<br>' : ''}${t.last_used ? '最后一次 ' + t.last_used.split('-').reverse().join('/') + ' · ' : ''}${t.ads} 个广告用过</div></div>`);
   });
   const unnamed = detectedTpls.filter(t => !t.name).length;
   if (unnamed) {
@@ -2036,19 +2039,26 @@ function pickTemplate(i) {
 async function loadTemplates() {
   const accountId = document.getElementById('account-select').value || '';
   const list = document.getElementById('tpl-detect-list');
+  const pageId = createPageId;
+  // Keep the picked template when the Page changes (same greeting on the new Page)
+  const prev = detectedTpls.find(t => t.raw === selectedTplRaw);
   selectedTplRaw = ''; detectedTpls = [];
   if (!accountId) { renderTemplates(); return; }
   document.getElementById('tpl-detect-row').style.display = '';
   list.innerHTML = '<div class="tpl-note">Detecting templates from existing ads…</div>';
   try {
-    const res = await fetch('/api/bulk/message-templates?account_id=' + encodeURIComponent(accountId));
+    const res = await fetch('/api/bulk/message-templates?account_id=' + encodeURIComponent(accountId)
+                            + (pageId ? '&page_id=' + encodeURIComponent(pageId) : ''));
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    if (document.getElementById('account-select').value !== accountId) return;
+    if (document.getElementById('account-select').value !== accountId || createPageId !== pageId) return;
     detectedTpls = d.templates || [];
+    const same = prev && detectedTpls.find(t => t.text === prev.text && t.name === prev.name);
+    if (same) selectedTplRaw = same.raw;
     tplNamesAvailable = !!d.names_available;
     renderTemplates();
-    if (!detectedTpls.length) list.insertAdjacentHTML('beforeend', '<div class="tpl-note">No templates found on this account&#39;s ads — the built-in default will be used.</div>');
+    if (!detectedTpls.length) list.insertAdjacentHTML('beforeend', `<div class="tpl-note">${pageId ? '这个 Page 的广告还没用过 template' : 'No templates found on this account&#39;s ads'} — the built-in default will be used.</div>`);
+    else if (!pageId && fbPages.length > 1) list.insertAdjacentHTML('beforeend', '<div class="tpl-note" style="color:var(--red)">先选 Page，这里只会列出那个 Page 的 template（别的 Page 的 template，Ads Manager 认不到）。</div>');
   } catch (e) {
     list.innerHTML = '<div class="tpl-note">Could not detect templates — the built-in default will be used.</div>';
   }
@@ -2074,7 +2084,6 @@ function onAccountChange() {
   loadKeywords();
   loadCopies();
   loadHeadlines();
-  loadTemplates();
   loadExclusions();
 }
 
@@ -3034,13 +3043,14 @@ async function loadPages() {
   const def = fbPages.find(p => p.default) || (fbPages.length === 1 ? fbPages[0] : null);   // never guess between several Pages
   createPageId = def ? def.id : '';
   renderPagePick();
+  loadTemplates();      // the template list depends on the Page
   if (dupAdsets.length) { renderDupList(); renderDupPlan(); }
 }
 function renderPagePick() {
   const box = document.getElementById('page-pick');
   if (!box) return;
   if (!fbPages.length) { box.innerHTML = '<div class="page-note">读不到 Facebook Page</div>'; return; }
-  box.innerHTML = fbPages.map(p => `<button type="button" class="page-opt${p.id === createPageId ? ' on' : ''}" onclick="createPageId='${p.id}';renderPagePick()">
+  box.innerHTML = fbPages.map(p => `<button type="button" class="page-opt${p.id === createPageId ? ' on' : ''}" onclick="createPageId='${p.id}';renderPagePick();loadTemplates()">
       ${pageImg(p, 28)}<span><b>${escAttr(p.name)}</b>${p.default ? '<small>这个账户平常用的</small>' : ''}</span></button>`).join('')
     + (createPageId ? '' : '<div class="page-note" style="color:var(--red);font-weight:600">请选这个账户要用的 Page（选一次，之后会记住）</div>')
     + '<div class="page-note">只列出这个工具有权限的 Page。要加别的 Page：在 Business 设置把那个 Page 分配给工具用的 System user。</div>';

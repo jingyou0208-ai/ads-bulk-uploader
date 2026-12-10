@@ -401,7 +401,8 @@ def _remember_tpl(aid: str, found: dict) -> None:
         pipe.hset(f"bulk:tpl:seen:{aid}", raw, json.dumps({
             "ads": max(o.get("ads", 0), d.get("ads", 0)),
             "latest": max(o.get("latest", ""), d.get("latest", "") or ""),
-            "born": max(o.get("born", ""), d.get("born", "") or "")}, ensure_ascii=False))
+            "born": max(o.get("born", ""), d.get("born", "") or ""),
+            "pages": sorted(set(o.get("pages") or []) | set(d.get("pages") or []))}, ensure_ascii=False))
     pipe.execute()
 
 
@@ -413,23 +414,26 @@ def _full_tpl_scan(aid: str, cap: int = 20000) -> None:
     found: dict[str, dict] = {}
     n = 0
     try:
-        for ad in AdAccount(aid).get_ads(fields=["created_time", "updated_time", "creative{object_story_spec}"],
+        for ad in AdAccount(aid).get_ads(fields=["created_time", "updated_time", "creative{object_story_spec,page_welcome_message}"],
                                          params={"limit": 200}):
             n += 1
             oss = (ad.get("creative") or {}).get("object_story_spec") or {}
             ld = oss.get("link_data") or oss.get("video_data") or {}
-            pwm = ld.get("page_welcome_message") or ((ld.get("call_to_action") or {}).get("value") or {}).get("page_welcome_message")
+            pwm = (ld.get("page_welcome_message") or ((ld.get("call_to_action") or {}).get("value") or {}).get("page_welcome_message")
+                   or (ad.get("creative") or {}).get("page_welcome_message"))   # video / WhatsApp ads keep it here
             if pwm:
                 raw = pwm if isinstance(pwm, str) else json.dumps(pwm, ensure_ascii=False)
-                d = found.setdefault(raw, {"ads": 0, "latest": "", "born": ""})
+                d = found.setdefault(raw, {"ads": 0, "latest": "", "born": "", "pages": []})
                 d["ads"] += 1
+                if oss.get("page_id") and oss["page_id"] not in d["pages"]:
+                    d["pages"].append(str(oss["page_id"]))
                 d["latest"] = max(d["latest"], ad.get("updated_time") or ad.get("created_time", ""))
                 d["born"] = max(d["born"], ad.get("created_time", ""))
             if n >= cap:
                 break
         _remember_tpl(aid, found)
-        _redis.set(f"bulk:tpl:full:{aid}", datetime.utcnow().isoformat())
-        _redis.delete(f"bulk:tpl:{aid}")
+        _redis.set(f"bulk:tpl:full3:{aid}", datetime.utcnow().isoformat())
+        _redis.delete(f"bulk:tpl3:{aid}")
         logging.getLogger(__name__).info("full template scan %s: %d ads, %d templates", aid, n, len(found))
     except Exception as exc:
         logging.getLogger(__name__).warning("full template scan failed for %s: %r", aid, exc)
@@ -438,66 +442,129 @@ def _full_tpl_scan(aid: str, cap: int = 20000) -> None:
 
 
 @router.get("/message-templates")
-def list_message_templates(account_id: str, refresh: bool = False):
-    from facebook_business.adobjects.adaccount import AdAccount
+def list_message_templates(account_id: str, refresh: bool = False, page_id: str = ""):
+    """Templates found on this account's ads. With page_id: only the ones used on that Page
+    (Ads Manager only recognises a template on the Page it was saved on)."""
     aid = account_id if account_id.startswith("act_") else f"act_{account_id}"
-    key = f"bulk:tpl:{aid}"
+    return _tpls_for_page(_with_tpl_names(_list_templates_all(aid, refresh), aid), page_id)
+
+
+def _tpl_version(raw: str) -> int:
+    """template_version in the template JSON: 0 = never saved on the Page; -1 = not given."""
+    try:
+        d = json.loads(raw)
+    except Exception:
+        return -1
+    v = d.get("template_version")
+    if not d.get("template_id"):
+        return 0
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return -1
+
+
+def _mark_tpl_status(tpls: list[dict]) -> list[dict]:
+    """saved = the Page's current saved version (Ads Manager shows it selected);
+    unsaved = never saved (version 0); old = an older version of a saved template.
+    Saved ones first, then the rest, each newest first."""
+    top: dict[str, int] = {}
+    for t in tpls:
+        tid, v = _template_id(t.get("raw", "")), _tpl_version(t.get("raw", ""))
+        if tid and v > 0:
+            top[tid] = max(top.get(tid, 0), v)
+    for t in tpls:
+        tid, v = _template_id(t.get("raw", "")), _tpl_version(t.get("raw", ""))
+        t["status"] = ("unsaved" if v == 0 else "" if v < 0
+                       else "saved" if v >= top.get(tid, 0) else "old")
+    rank = {"saved": 0, "": 1, "old": 2, "unsaved": 3}
+    return sorted(tpls, key=lambda t: rank[t["status"]])   # stable: keeps newest-first inside
+
+
+def _tpls_for_page(out: dict, page_id: str) -> dict:
+    if not page_id:
+        return {**out, "templates": _mark_tpl_status([dict(t) for t in out.get("templates", [])])}
+    keep = []
+    for t in out.get("templates", []):
+        by = t.get("raw_by_page") or {}
+        if page_id in by:
+            keep.append({**t, "raw": by[page_id]})
+        elif not by and out.get("scanning_older"):
+            keep.append(t)          # Page not known yet (old record, rescan running)
+    return {**out, "templates": _mark_tpl_status(keep), "page_id": page_id}
+
+
+def _list_templates_all(aid: str, refresh: bool = False) -> dict:
+    from facebook_business.adobjects.adaccount import AdAccount
+    key = f"bulk:tpl3:{aid}"
     if not refresh:
         cached = _redis.get(key)
         if cached:
-            return _with_tpl_names(json.loads(cached), aid)
+            return json.loads(cached)
     counts: dict[str, int] = {}
     latest: dict[str, str] = {}     # raw -> newest ad updated_time using it (a template swap on an old ad counts)
     born: dict[str, str] = {}       # raw -> newest ad created_time (decides which text of one template is newer)
+    pages: dict[str, set] = {}      # raw -> Pages whose ads use it
     scanned = 0
 
-    def _take(raw_pwm, when, created=""):
+    def _take(raw_pwm, when, created="", page=""):
         raw = raw_pwm if isinstance(raw_pwm, str) else json.dumps(raw_pwm, ensure_ascii=False)
         counts[raw] = counts.get(raw, 0) + 1
+        if page:
+            pages.setdefault(raw, set()).add(str(page))
         latest[raw] = max(latest.get(raw, ""), when or "")
         born[raw] = max(born.get(raw, ""), created or "")
 
     # Ads made or edited in the last 60 days (Meta returns them in no time order).
     since = int(time.time()) - 60 * 86400
-    for ad in AdAccount(aid).get_ads(fields=["created_time", "updated_time", "creative{object_story_spec}"],
+    for ad in AdAccount(aid).get_ads(fields=["created_time", "updated_time", "creative{object_story_spec,page_welcome_message}"],
                                      params={"limit": 200, "filtering": [
                                          {"field": "updated_time", "operator": "GREATER_THAN", "value": since}]}):
         scanned += 1
         oss = (ad.get("creative") or {}).get("object_story_spec") or {}
         ld = oss.get("link_data") or oss.get("video_data") or {}
-        pwm = ld.get("page_welcome_message") or ((ld.get("call_to_action") or {}).get("value") or {}).get("page_welcome_message")
+        pwm = (ld.get("page_welcome_message") or ((ld.get("call_to_action") or {}).get("value") or {}).get("page_welcome_message")
+               or (ad.get("creative") or {}).get("page_welcome_message"))   # video / WhatsApp ads keep it here
         if pwm:
-            _take(pwm, ad.get("updated_time") or ad.get("created_time", ""), ad.get("created_time", ""))
+            _take(pwm, ad.get("updated_time") or ad.get("created_time", ""), ad.get("created_time", ""), oss.get("page_id", ""))
         if scanned >= 3000:
             break
     if not counts:   # quiet account: fall back to any 200 creatives
-        for cr in AdAccount(aid).get_ad_creatives(fields=["object_story_spec"], params={"limit": 50}):
+        for cr in AdAccount(aid).get_ad_creatives(fields=["object_story_spec", "page_welcome_message"], params={"limit": 50}):
             scanned += 1
-            ld = (cr.get("object_story_spec") or {}).get("link_data") or {}
-            if ld.get("page_welcome_message"):
-                _take(ld["page_welcome_message"], "")
+            oss = cr.get("object_story_spec") or {}
+            pwm = (oss.get("link_data") or {}).get("page_welcome_message") or cr.get("page_welcome_message")
+            if pwm:
+                _take(pwm, "", "", oss.get("page_id", ""))
             if scanned >= 200:
                 break
     # Templates seen before stay listed (older ones too), and the account's whole history
     # is scanned once in the background, so templates last used long ago also show up.
-    _remember_tpl(aid, {r: {"ads": counts[r], "latest": latest[r], "born": born.get(r, "")} for r in counts})
+    _remember_tpl(aid, {r: {"ads": counts[r], "latest": latest[r], "born": born.get(r, ""),
+                            "pages": sorted(pages.get(r, ()))} for r in counts})
     for r, d in _seen_tpl(aid).items():
+        pages.setdefault(r, set()).update(d.get("pages") or [])
         if r not in counts:
             counts[r], latest[r], born[r] = d.get("ads", 0), d.get("latest", ""), d.get("born", "")
-    scanning_older = not _redis.get(f"bulk:tpl:full:{aid}")
+    scanning_older = not _redis.get(f"bulk:tpl:full3:{aid}")
     if scanning_older and _redis.set(f"bulk:tpl:full_lock:{aid}", "1", nx=True, ex=1800):
         import threading
         threading.Thread(target=_full_tpl_scan, args=(aid,), daemon=True).start()
     merged: dict[tuple, dict] = {}
-    for raw, n in sorted(counts.items(), key=lambda x: latest[x[0]], reverse=True):
+    # Within one greeting: the highest saved version wins, then the newest.
+    for raw, n in sorted(counts.items(), key=lambda x: (_tpl_version(x[0]), latest[x[0]]), reverse=True):
         pv = _tpl_preview(raw)
         k = (pv["text"], tuple(pv["buttons"]))
+        by_page = {p: raw for p in pages.get(raw, ())}     # newest raw first, so setdefault keeps it
         if k in merged:
+            for p, r in by_page.items():
+                merged[k]["raw_by_page"].setdefault(p, r)
             merged[k]["ads"] += n
             merged[k]["latest"] = max(merged[k]["latest"], latest[raw])
             merged[k]["born"] = max(merged[k]["born"], born.get(raw, ""))
         else:
-            merged[k] = {"ads": n, "raw": raw, "latest": latest[raw], "born": born.get(raw, ""), **pv}
+            merged[k] = {"ads": n, "raw": raw, "latest": latest[raw], "born": born.get(raw, ""),
+                         "raw_by_page": by_page, **pv}
     # Newest first: by the last time an ad using it was made or edited. (Different templates in
     # Ads Manager can share one template_id, so old/new versions can't be told apart.)
     tpls = sorted(merged.values(), key=lambda t: t["latest"], reverse=True)
@@ -507,7 +574,7 @@ def list_message_templates(account_id: str, refresh: bool = False):
         t["last_used"] = t["latest"][:10]
     out = {"scanned": scanned, "templates": tpls, "scanning_older": scanning_older}
     _redis.setex(key, 60 if scanning_older else _TPL_TTL, json.dumps(out))
-    return _with_tpl_names(out, aid)
+    return out
 
 
 def _template_id(raw: str) -> str:
