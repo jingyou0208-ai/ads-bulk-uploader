@@ -1309,8 +1309,13 @@ class MetaClient:
         exclude_audience_ids: list[str] | None = None,
         genders: list[int] | None = None,
         status: str = "ACTIVE",
+        locales: list[int] | None = None,
     ) -> dict:
-        """Create a MESSAGES adset, ACTIVE unless told otherwise (its campaign stays PAUSED), Chinese language."""
+        """Create a MESSAGES adset, ACTIVE unless told otherwise (its campaign stays PAUSED).
+        locales: Meta language ids; None = Chinese (All), [] = all languages.
+        A saved audience keeps its own language."""
+        if locales is None:
+            locales = [1004]   # 1004 = Chinese (All): Simplified + Traditional
         dest_type = self._DESTINATION_TYPE_MAP.get(destination, "MESSENGER")
         country = country or self.country_for(getattr(self, "_account_id", ""))
 
@@ -1359,7 +1364,6 @@ class MetaClient:
                 "geo_locations": {"countries": [country]},
                 "age_min": age_min,
                 "age_max": age_max,
-                "locales": [1004],   # 1004 = Chinese (All) — covers Simplified + Traditional
                 "targeting_automation": {"advantage_audience": 0},
             }
             if interests:
@@ -1376,6 +1380,8 @@ class MetaClient:
                 "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
             }
         params.update(self._compliance_params(country))
+        if locales and not saved_audience_id:
+            params["targeting"] = {**params["targeting"], "locales": locales}
         if genders in ([1], [2]):
             # 1 = male, 2 = female; empty = all (Meta's default)
             params["targeting"] = {**params["targeting"], "genders": genders}

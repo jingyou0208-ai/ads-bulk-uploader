@@ -1099,6 +1099,16 @@
           <option value="female">Female</option>
         </select>
       </div>
+      <div>
+        <label class="field-label" for="language">Language</label>
+        <select id="language">
+          <option value="zh" selected>Chinese (All)</option>
+          <option value="zh_en">Chinese (All) + English (All)</option>
+          <option value="en">English (All)</option>
+          <option value="ms">Malay</option>
+          <option value="all">All languages</option>
+        </select>
+      </div>
     </div>
 
     <div class="field-grp" style="margin-top:14px;">
@@ -1372,6 +1382,7 @@ function initAdsetSettings() {
   document.getElementById('age-min').value = s.age_min || 35;
   document.getElementById('age-max').value = s.age_max || 65;
   document.getElementById('gender').value = s.gender || 'all';
+  document.getElementById('language').value = 'zh';        // always Chinese when the page opens
   document.getElementById('schedule-on').checked = true;   // on by default every time the page opens
   document.getElementById('schedule-start').value = s.schedule_start || '05:00';
   document.getElementById('schedule-end').value = s.schedule_end || '24:00';
@@ -1406,6 +1417,7 @@ function adsetSettingsPayload() {
     age_min: +document.getElementById('age-min').value,
     age_max: +document.getElementById('age-max').value,
     gender: document.getElementById('gender').value,
+    language: document.getElementById('language').value,
     schedule_enabled: document.getElementById('schedule-on').checked,
     schedule_mode: document.getElementById('schedule-mode').value,
     schedule_start: document.getElementById('schedule-start').value,

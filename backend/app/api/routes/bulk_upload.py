@@ -48,6 +48,9 @@ _COPY_KEY = "library:copies"
 _JOB_KEY  = "bulk:job"
 _JOB_STATUS = "bulk:job:status"
 
+# Language choices on the create page -> Meta language ids ([] = all languages)
+_LANGUAGES = {"zh": [1004], "zh_en": [1004, 1001], "en": [1001], "ms": [41], "all": []}
+
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -1010,6 +1013,7 @@ class BulkCreateRequest(BaseModel):
     age_min:      int  = 35          # 18-65
     age_max:      int  = 65          # 18-65 (65 = 65+)
     gender:       str  = "all"       # "all" | "male" | "female"
+    language:     str  = "zh"        # a key of _LANGUAGES
     schedule_enabled: bool = False   # ad set scheduling (day parting)
     schedule_mode: str = "business_hours"  # business_hours | weekdays | mon_sat | daily | custom
     schedule_start: str = "05:00"    # HH:MM, ad account time zone
@@ -1277,6 +1281,7 @@ async def _run_bulk_create(job_id: str, req: BulkCreateRequest) -> None:
                             schedule           = schedule,
                             exclude_audience_ids = excl_ids,
                             genders            = {"male": [1], "female": [2]}.get(req.gender),
+                            locales            = _LANGUAGES[req.language],
                         )
                         made_adset = True
                         creative = await asyncio.to_thread(
@@ -1442,6 +1447,8 @@ async def create_ads(req: BulkCreateRequest):
         raise HTTPException(400, "这个工具没有那个 Facebook Page 的权限（要在 Business 设置里把 Page 加给工具用的账号）")
     if req.gender not in ("all", "male", "female"):
         raise HTTPException(400, "Gender must be all, male or female")
+    if req.language not in _LANGUAGES:
+        raise HTTPException(400, f"Unknown language: {req.language}")
     if req.destination == "instagram":
         # Check the Instagram account before any campaign is created
         from app.services.meta_client import meta_client as _mc
