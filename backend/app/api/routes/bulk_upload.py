@@ -30,6 +30,7 @@ from app.defaults import (
     PAGE_WELCOME_MESSAGE, STRENGTH_WELCOME_NORMAL, STRENGTH_WELCOME_RETARGET,
     MY3_WELCOME_MESSAGE,
 )
+from app.api.routes import auto_comments
 from app.services.ai_engine import _redis
 from app.config import settings
 
@@ -1018,6 +1019,7 @@ class BulkCreateRequest(BaseModel):
     schedule_mode: str = "business_hours"  # business_hours | weekdays | mon_sat | daily | custom
     schedule_start: str = "05:00"    # HH:MM, ad account time zone
     schedule_end:   str = "24:00"    # HH:MM, 24:00 = midnight
+    comment_set:    str = ""         # auto comments: id of the saved set to post under every new ad
 
 
 async def _run_bulk_create(job_id: str, req: BulkCreateRequest) -> None:
@@ -1042,6 +1044,8 @@ async def _run_bulk_create(job_id: str, req: BulkCreateRequest) -> None:
         _redis.set(f"bulk:page_for:{_act(req.account_id)}", req.page_id)
     if not meta_client._page_id:
         raise RuntimeError("No Facebook Page chosen for this ad account")
+
+    comment_set = auto_comments.get_set(meta_client._account_id, req.comment_set) if req.comment_set else None
 
     # Select the right welcome message template
     welcome_msg = PAGE_WELCOME_MESSAGE
@@ -1313,6 +1317,11 @@ async def _run_bulk_create(job_id: str, req: BulkCreateRequest) -> None:
                             "adset_id":      adset["id"],
                         })
                         log.info("Created ad: campaign=%s kw=%s dest=%s ad=%s", camp_name, kid, dest, ad["id"])
+                        if comment_set:
+                            try:
+                                auto_comments.enqueue(ad["id"], meta_client._account_id, job_id, adset_name, comment_set)
+                            except Exception as exc:     # the ad is made: never fail it over a comment
+                                log.warning("Could not queue comments for ad %s: %s", ad["id"], exc)
                 except Exception as exc:
                     from tenacity import RetryError as _RetryError
                     from facebook_business.exceptions import FacebookRequestError as _FBErr
@@ -1447,6 +1456,12 @@ async def create_ads(req: BulkCreateRequest):
         raise HTTPException(400, "这个工具没有那个 Facebook Page 的权限（要在 Business 设置里把 Page 加给工具用的账号）")
     if req.gender not in ("all", "male", "female"):
         raise HTTPException(400, "Gender must be all, male or female")
+    if req.comment_set:
+        if not req.account_id or not auto_comments.get_set(req.account_id, req.comment_set):
+            raise HTTPException(400, "找不到选的那套自动留言，请重新选")
+        ok, why = await asyncio.to_thread(auto_comments.can_comment, req.account_id)
+        if not ok:
+            raise HTTPException(400, why + "。请把自动留言改成「不留言」再建广告")
     if req.language not in _LANGUAGES:
         raise HTTPException(400, f"Unknown language: {req.language}")
     if req.destination == "instagram":

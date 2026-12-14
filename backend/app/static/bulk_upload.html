@@ -586,6 +586,18 @@
 
   .copy-list{display:flex;  flex-direction:column;  gap:6px;  max-height:290px;  overflow-y:auto;}
 
+  .cmt-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .cmt-bar select{flex:1;min-width:200px;}
+  .cmt-warn{font-size:13px;line-height:1.5;color:var(--t1);border:1px solid var(--red);border-radius:8px;padding:10px 12px;margin-bottom:14px;}
+  .cmt-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--t1);}
+  .cmt-n{flex:none;width:18px;color:var(--t2);font-variant-numeric:tabular-nums;line-height:1.5;}
+  .cmt-txt{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;}
+  .cmt-row textarea{flex:1;min-width:0;min-height:72px;}
+  .cmt-img{flex:none;width:72px;height:72px;border-radius:8px;object-fit:cover;border:1px solid var(--border);display:block;}
+  .cmt-side{flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch;width:104px;}
+  .cmt-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;}
+  #cmt-status{font-size:13px;line-height:1.6;color:var(--t1);}
+  #cmt-status > div{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
   .copy-item {
     display:flex;   align-items:flex-start;   gap:9px;  
     padding:10px 12px;  
@@ -1255,6 +1267,27 @@
     <div id="tpl-detect-list" class="tpl-list"></div>
   </div>
 
+  <!-- ── Auto comments ── -->
+  <div class="card glass" id="cmt-card">
+    <div class="sec-head">
+      <span class="step-badge">6</span>
+      <div>
+        <div class="sec-title">自动留言 <span style="font-size:12px;font-weight:400;color:var(--t2);">（可选，只限 Facebook）</span></div>
+        <div class="sec-sub">广告建好后，用你的 Page 在每个广告下面留这套固定留言</div>
+      </div>
+    </div>
+    <div id="cmt-perm" class="cmt-warn" style="display:none;"></div>
+    <label class="field-label" for="cmt-set">要用的留言</label>
+    <div class="cmt-bar">
+      <select id="cmt-set" onchange="onCmtSet()"><option value="">不留言</option></select>
+      <button type="button" class="btn btn-ghost btn-sm" id="cmt-edit-btn" onclick="cmtEdit(false)" style="display:none;">编辑</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="cmtEdit(true)">＋ 新建一套</button>
+    </div>
+    <div id="cmt-view"></div>
+    <div id="cmt-editor" style="display:none;"></div>
+    <div id="cmt-status"></div>
+  </div>
+
   <!-- ── Progress ── -->
   <div class="card glass" id="progress-section">
     <div class="sec-head">
@@ -1457,6 +1490,138 @@ function paintCampaignPreviews() {
 }
 function escAttr(s) {
   return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+// ── Auto comments ──────────────────────────────────────────────────────────
+let cmtSets = [], cmtCan = false, cmtDraft = null, cmtTimer = null;
+const cmtKey = () => 'bulk:comment_set:' + currentAccountId();
+const cmtImg = id => `/api/comments/image/${encodeURIComponent(id)}`;
+async function cmtApi(path, opts) {
+  const r = await fetch('/api/comments' + path, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : '出错了，请再试');
+  return d;
+}
+const cmtPost = (path, body) => cmtApi(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+async function loadCmtSets(pick) {
+  const acct = currentAccountId();
+  if (pick === undefined) { cmtSets = []; cmtCan = false; cmtDraft = null; renderCmtEditor(); renderCmtSets(''); }
+  let d;
+  try { d = await cmtApi('?account_id=' + encodeURIComponent(acct)); }
+  catch (e) { d = { sets: [], can_comment: false, reason: '读不到自动留言：' + e.message }; }
+  if (acct !== currentAccountId()) return;      // the account was changed meanwhile
+  cmtSets = d.sets; cmtCan = d.can_comment;
+  const w = document.getElementById('cmt-perm');
+  w.style.display = cmtCan ? 'none' : '';
+  w.textContent = cmtCan ? '' : d.reason + '。现在建的广告不会留言；你可以先把留言写好存起来。';
+  renderCmtSets(pick === undefined ? localStorage.getItem(cmtKey()) || '' : pick);
+  loadCmtStatus();
+}
+function renderCmtSets(sel) {
+  const el = document.getElementById('cmt-set');
+  el.innerHTML = '<option value="">不留言</option>' +
+    cmtSets.map(s => `<option value="${escAttr(s.id)}">${escAttr(s.name)}（${s.items.length} 条）</option>`).join('');
+  el.value = cmtSets.some(s => s.id === sel) ? sel : '';
+  renderCmtView();
+}
+function onCmtSet() {
+  localStorage.setItem(cmtKey(), document.getElementById('cmt-set').value);
+  cmtDraft = null; renderCmtEditor(); renderCmtView();
+}
+function renderCmtView() {
+  const s = cmtSets.find(x => x.id === document.getElementById('cmt-set').value);
+  document.getElementById('cmt-edit-btn').style.display = s ? '' : 'none';
+  document.getElementById('cmt-view').innerHTML = !s || cmtDraft ? '' : s.items.map((i, n) => `
+    <div class="cmt-row"><span class="cmt-n">${n + 1}</span><div class="cmt-txt">${escAttr(i.text) || '<span style="color:var(--t2)">（只有图片）</span>'}</div>
+      ${i.image ? `<img class="cmt-img" src="${cmtImg(i.image)}" alt="留言图片">` : ''}</div>`).join('');
+}
+// The set to send with Create Ads ('' = no comments)
+function cmtSelected() { return cmtCan ? document.getElementById('cmt-set').value : ''; }
+
+function cmtEdit(isNew) {
+  const s = cmtSets.find(x => x.id === document.getElementById('cmt-set').value);
+  cmtDraft = isNew || !s ? { id: '', name: '', items: Array.from({ length: 5 }, () => ({ text: '', image: '' })) }
+                         : JSON.parse(JSON.stringify(s));
+  renderCmtEditor(); renderCmtView();
+}
+function renderCmtEditor() {
+  const el = document.getElementById('cmt-editor'), d = cmtDraft;
+  el.style.display = d ? '' : 'none';
+  if (!d) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div style="margin-top:16px;"><label class="field-label" for="cmt-name">这套留言的名字</label>
+      <input type="text" id="cmt-name" maxlength="60" value="${escAttr(d.name)}" oninput="cmtDraft.name=this.value" placeholder="例如：常用 5 条"></div>
+    ${d.items.map((i, n) => `
+      <div class="cmt-row"><span class="cmt-n">${n + 1}</span>
+        <textarea aria-label="第 ${n + 1} 条留言" maxlength="4000" placeholder="留言文字（只要图片的话可以不写）" oninput="cmtDraft.items[${n}].text=this.value">${escAttr(i.text)}</textarea>
+        <div class="cmt-side">
+          ${i.image ? `<img class="cmt-img" src="${cmtImg(i.image)}" alt="第 ${n + 1} 条的图片">` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" onclick="cmtPick(${n})">${i.image ? '换图片' : '加图片'}</button>
+          ${i.image ? `<button type="button" class="btn btn-ghost btn-sm" onclick="cmtDraft.items[${n}].image='';renderCmtEditor()">拿掉图片</button>` : ''}
+          ${n ? `<button type="button" class="btn btn-ghost btn-sm" onclick="cmtMove(${n})">往上移</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" onclick="cmtDraft.items.splice(${n},1);renderCmtEditor()">删除这条</button>
+        </div></div>`).join('')}
+    <div class="cmt-acts">
+      ${d.items.length < 10 ? '<button type="button" class="btn btn-ghost btn-sm" onclick="cmtDraft.items.push({text:\'\',image:\'\'});renderCmtEditor()">＋ 加一条</button>' : ''}
+      <button type="button" class="btn btn-ghost btn-sm" onclick="cmtSave(this)" style="border-color:var(--brand);color:var(--brand-dark);">存起来</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="cmtDraft=null;renderCmtEditor();renderCmtView()">取消</button>
+      ${d.id ? '<button type="button" class="btn btn-ghost btn-sm" onclick="cmtDelete()" style="color:var(--red);margin-left:auto;">删除整套</button>' : ''}
+    </div>`;
+}
+function cmtMove(n) {
+  const a = cmtDraft.items; [a[n - 1], a[n]] = [a[n], a[n - 1]];
+  renderCmtEditor();
+}
+function cmtPick(n) {
+  const inp = document.createElement('input'), item = cmtDraft.items[n];
+  inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp';
+  inp.onchange = async () => {
+    const fd = new FormData(); fd.append('file', inp.files[0]);
+    try { item.image = (await cmtApi('/image', { method: 'POST', body: fd })).id; }
+    catch (e) { alert(e.message); }
+    if (cmtDraft) renderCmtEditor();
+  };
+  inp.click();
+}
+async function cmtSave(btn) {
+  const acct = currentAccountId();
+  btn.disabled = true;
+  try {
+    const s = await cmtPost('', { account_id: acct, id: cmtDraft.id, name: cmtDraft.name, items: cmtDraft.items });
+    if (acct !== currentAccountId()) return;
+    cmtDraft = null; renderCmtEditor();
+    localStorage.setItem(cmtKey(), s.id);
+    await loadCmtSets(s.id);
+  } catch (e) { alert(e.message); btn.disabled = false; }
+}
+async function cmtDelete() {
+  if (!confirm(`删除「${cmtDraft.name}」这整套留言？已经发出去的留言不会受影响。`)) return;
+  try { await cmtApi(`/set/${encodeURIComponent(cmtDraft.id)}?account_id=${encodeURIComponent(currentAccountId())}`, { method: 'DELETE' }); }
+  catch (e) { alert(e.message); return; }
+  cmtDraft = null; renderCmtEditor(); loadCmtSets('');
+}
+async function loadCmtStatus() {
+  clearTimeout(cmtTimer);
+  const acct = currentAccountId();
+  let d;
+  try { d = await cmtApi('/status?account_id=' + encodeURIComponent(acct)); }
+  catch (e) { cmtTimer = setTimeout(loadCmtStatus, 15000); return; }
+  if (acct !== currentAccountId()) return;
+  const el = document.getElementById('cmt-status');
+  if (!d.total) { el.innerHTML = ''; return; }
+  const left = d.wait + d.sending;
+  el.innerHTML = `<div><strong>${d.active ? '正在留言' : '上一批留言'}：${d.ads} 个广告，已发 ${d.ok} / ${d.total} 条</strong>` +
+    (left ? `，还有 ${left} 条，大约 ${Math.max(1, Math.ceil(left * 23 / 60))} 分钟` : '') + (d.stopped ? `，没发 ${d.stopped} 条（已停止或帖子留过）` : '') +
+    (d.note ? `<br>${escAttr(d.note)}` : '') +
+    d.errors.map(e => `<br><span style="color:var(--red)">${e.count} 条没发成：${escAttr(e.text)}</span>`).join('') +
+    `<div class="cmt-acts">${d.active ? '<button type="button" class="btn btn-ghost btn-sm" onclick="cmtAct(\'/stop\')">停止留言</button>' : ''}
+      ${d.error && !d.active ? '<button type="button" class="btn btn-ghost btn-sm" onclick="cmtAct(\'/retry\')">重发失败的</button>' : ''}</div></div>`;
+  if (d.active) cmtTimer = setTimeout(loadCmtStatus, 8000);
+}
+async function cmtAct(path) {
+  try { await cmtPost(path, { account_id: currentAccountId() }); } catch (e) { alert(e.message); }
+  loadCmtStatus();
 }
 
 // ── Destination picker ─────────────────────────────────────────────────────
@@ -2097,6 +2262,7 @@ function onAccountChange() {
   loadCopies();
   loadHeadlines();
   loadExclusions();
+  loadCmtSets();
 }
 
 // ── Exclude audiences: saved per account (name -> real Ads Manager audiences) ──
@@ -2367,6 +2533,7 @@ function updateSummary() {
 // ── Submit ─────────────────────────────────────────────────────────────────
 async function submitBulk() {
   let payload;
+  if (cmtDraft) { alert('自动留言还在编辑，请先按「存起来」或「取消」。'); document.getElementById('cmt-card').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
   const nameEl = document.getElementById('uploader-name');
   if (!nameEl.value.trim()) { alert('请先在 Campaign Settings 填 Your Name（你的名字缩写），它会放在 campaign 名字前面。'); nameEl.scrollIntoView({behavior: 'smooth', block: 'center'}); nameEl.focus(); return; }
   if (fbPages.length && !createPageId) { alert('请先在 Campaign Settings 选这个账户要用的 Facebook Page（选一次，之后会记住）。'); document.getElementById('page-pick').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
@@ -2395,6 +2562,7 @@ async function submitBulk() {
       ad_type:      currentAdType,
       welcome_message: selectedTplRaw,
       ...adsetSettingsPayload(),
+      comment_set:  cmtSelected(),
       exclude_audiences: selectedExclList(),
     };
   } else {
@@ -2435,6 +2603,7 @@ async function submitBulk() {
       ad_type:      currentAdType,
       welcome_message: selectedTplRaw,
       ...adsetSettingsPayload(),
+      comment_set:  cmtSelected(),
       exclude_audiences: [],
     };
   }
@@ -2504,6 +2673,7 @@ async function pollJob(jobId, total) {
         : `✓ <strong>建好 ${data.created} 个广告</strong>${data.failed ? ` · ✕ ${data.failed} 个失败` : ''}。Ad set 和广告是<strong>开着</strong>的，campaign 是<strong>关着</strong>的。在 Ads Manager 检查好，再开 campaign 就会开始投放。`;
       resetSubmitBtn();
       clearCreatedMedia(data.results || []);
+      loadCmtStatus();
     }
   } catch(e) { /* ignore */ }
 }

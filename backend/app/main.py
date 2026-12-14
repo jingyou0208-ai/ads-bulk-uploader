@@ -30,6 +30,7 @@ app.add_middleware(
 from app.api.routes import campaigns, ads, adsets, insights, rules  # noqa: E402
 from app.api.routes import ai  # noqa: E402
 from app.api.routes import bulk_upload  # noqa: E402
+from app.api.routes import auto_comments  # noqa: E402
 from app.api.routes import friday  # noqa: E402
 
 app.include_router(campaigns.router, prefix="/api/campaigns", tags=["campaigns"])
@@ -39,6 +40,8 @@ app.include_router(insights.router, prefix="/api/insights", tags=["insights"])
 app.include_router(rules.router, prefix="/api/rules", tags=["rules"])
 app.include_router(ai.router, prefix="/api/ai", tags=["ai"])
 app.include_router(bulk_upload.router, prefix="/api/bulk", tags=["bulk"])
+app.include_router(auto_comments.router, prefix="/api/comments", tags=["comments"])
+app.add_event_handler("startup", auto_comments.start_worker)
 app.include_router(friday.router, prefix="/friday", tags=["friday"])
 
 
