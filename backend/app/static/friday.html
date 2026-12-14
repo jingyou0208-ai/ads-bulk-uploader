@@ -581,7 +581,10 @@ const STRENGTH_PATTERN = /strength/i;
 
 async function initAccounts() {
   const res = await apiFetch('/friday/accounts');
-  if (!res.ok) return;
+  if (!res.ok) {
+    if (res.status !== 401) document.getElementById('main').innerHTML = `<div class="state">账户读取失败（${res.status}），请刷新再试</div>`;
+    return;
+  }
   const data = await res.json();
   accounts = data.accounts || [];
   mainAccounts     = accounts.filter(a => !STRENGTH_PATTERN.test(a.name));
@@ -619,8 +622,13 @@ function selectTab(id) {
 }
 
 // ── API fetch ─────────────────────────────────────────────────────────────────
-function apiFetch(url, opts={}) {
-  return fetch(url, { ...opts, headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json', ...(opts.headers||{}) }});
+async function apiFetch(url, opts={}) {
+  const res = await fetch(url, { ...opts, headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json', ...(opts.headers||{}) }});
+  if (res.status === 401) {  // login expired: go to the login page instead of loading forever
+    localStorage.removeItem('friday_token');
+    location.href = '/friday/login-page';
+  }
+  return res;
 }
 
 async function logout() {
