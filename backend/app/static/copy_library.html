@@ -63,6 +63,13 @@
     .res-row { display: flex;   justify-content: space-between;   gap: 10px;   padding: 7px 10px;   border-radius: 8px;   cursor: pointer;   font-size: 13px;}
     .res-row:hover { background: rgba(255,255,255,.06);}
     .res-row small { color: var(--t3);   white-space: nowrap;}
+    .cmt-row { display: flex;   gap: 12px;   align-items: flex-start;   padding: 10px 0;   border-top: 1px solid var(--bdr);}
+    .cmt-n { flex: none;   width: 18px;   color: var(--t2);   line-height: 1.5;}
+    .cmt-txt { flex: 1;   min-width: 0;   white-space: pre-wrap;   overflow-wrap: anywhere;   color: var(--t2);}
+    .cmt-row textarea { flex: 1;   min-width: 0;   min-height: 72px;}
+    .cmt-img { flex: none;   width: 72px;   height: 72px;   border-radius: 8px;   object-fit: cover;   border: 1px solid var(--bdr);   display: block;}
+    .cmt-side { flex: none;   display: flex;   flex-direction: column;   gap: 6px;   width: 104px;}
+    .cmt-warn { font-size: 13px;   color: var(--t1);   border: 1px solid var(--red);   border-radius: 10px;   padding: 10px 12px;}
     .builtin { font-size:12px;   font-weight: 700;   padding: 2px 8px;   border-radius: 999px;   color: var(--t3);   border: 1px solid var(--bdr-m);   margin-left: 6px;}
   </style>
 <link rel="stylesheet" href="/static/theme.css?v=3">
@@ -71,7 +78,7 @@
 <main>
   <div>
     <h1>Copy Library</h1>
-    <p>存好的文案、Headline、关键词组和排除受众，每个广告账户分开。只会在 Create new 里出现在自己的账户。</p>
+    <p>存好的文案、Headline、关键词组、排除受众和自动留言，每个广告账户分开。只会在 Create new 里出现在自己的账户。</p>
   </div>
 
   <div class="panel acct-bar">
@@ -85,6 +92,7 @@
     <button class="tab" role="tab" id="tab-template" aria-selected="false" onclick="setKind('template')">Message template</button>
     <button class="tab" role="tab" id="tab-keyword" aria-selected="false" onclick="setKind('keyword')">关键词组</button>
     <button class="tab" role="tab" id="tab-audience" aria-selected="false" onclick="setKind('audience')">排除受众</button>
+    <button class="tab" role="tab" id="tab-comment" aria-selected="false" onclick="setKind('comment')">自动留言</button>
   </div>
 
   <section id="kw-view" hidden>
@@ -122,6 +130,17 @@
     <div class="list" id="aud-list" style="margin-top:14px"></div>
   </section>
 
+  <section id="cmt-view" hidden>
+    <div class="panel">
+      <h2>自动留言</h2>
+      <p class="note">建广告后，Page 会按顺序把这些留言发在广告下面（只限 Facebook）。在 Create new 第 6 步选用；这里和那边是同一份，改哪边都一样。</p>
+      <div id="cmt-perm" class="cmt-warn" style="margin-top:10px" hidden></div>
+      <div class="row"><button class="btn btn-primary" id="cmt-new" onclick="cmtEdit('')">＋ 新建一套</button></div>
+      <div id="cmt-editor"></div>
+    </div>
+    <div class="list" id="cmt-list" style="margin-top:14px"></div>
+  </section>
+
   <section id="tpl-view" hidden>
     <div class="panel">
       <p class="note">模板是从这个账户最近 60 天建过或改过的广告里读出来的，最新用到的排最前面。Meta 不让工具直接读 Ads Manager 的模板列表，所以<strong>新建或改过的模板，要先有一个广告用上它（新建或把旧广告换模板都可以）才会出现在这里</strong>。名字只存在这个工具里，不会改 Ads Manager。</p>
@@ -157,18 +176,19 @@ const API = { copy: '/api/bulk/copies', headline: '/api/bulk/headlines' };
 const textOf = item => kind === 'copy' ? item.copy : item.headline;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const HASH = { template: '#templates', keyword: '#keywords', audience: '#audiences' };
+const HASH = { template: '#templates', keyword: '#keywords', audience: '#audiences', comment: '#comments' };
 function setKind(k) {
   kind = k;
   const isTpl = k === 'template', isText = k === 'copy' || k === 'headline';
   document.getElementById('tpl-view').hidden = !isTpl;
   document.getElementById('kw-view').hidden = k !== 'keyword';
   document.getElementById('aud-view').hidden = k !== 'audience';
+  document.getElementById('cmt-view').hidden = k !== 'comment';
   document.getElementById('add-panel').hidden = !isText;
   document.getElementById('text-toolbar').hidden = !isText;
   document.getElementById('list').hidden = !isText;
   history.replaceState(null, '', HASH[k] || location.pathname);
-  ['copy', 'headline', 'template', 'keyword', 'audience'].forEach(x => {
+  ['copy', 'headline', 'template', 'keyword', 'audience', 'comment'].forEach(x => {
     const tab = document.getElementById('tab-' + x);
     tab.classList.toggle('active', x === k);
     tab.setAttribute('aria-selected', x === k);
@@ -176,6 +196,7 @@ function setKind(k) {
   if (isTpl) { if (accountsReady) loadTemplates(); return; }
   if (k === 'keyword') { if (accountsReady) loadKw(); return; }
   if (k === 'audience') { if (accountsReady) loadAud(); return; }
+  if (k === 'comment') { if (accountsReady) loadCmt(); return; }
   document.getElementById('add-title').textContent = k === 'copy' ? '新增文案' : '新增 Headline';
   document.getElementById('new-text-label').textContent = k === 'copy' ? '文案' : 'Headline';
   const ta = document.getElementById('new-text');
@@ -191,6 +212,7 @@ function onAccountChange() {
   if (kind === 'template') loadTemplates();
   else if (kind === 'keyword') loadKw();
   else if (kind === 'audience') loadAud();
+  else if (kind === 'comment') loadCmt();
   else load();
 }
 async function load() {
@@ -533,7 +555,105 @@ async function removeAud(id) {
   renderAud();
 }
 
-const KIND_BY_HASH = { '#templates': 'template', '#keywords': 'keyword', '#audiences': 'audience' };
+// ── Auto comments (same sets as Create new step 6, /api/comments) ──
+let cmtSets = [], cmtDraft = null;
+const cmtImg = id => `/api/comments/image/${encodeURIComponent(id)}`;
+async function cmtApi(path, opts) {
+  const r = await fetch('/api/comments' + path, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : '出错了，请再试');
+  return d;
+}
+async function loadCmt() {
+  const a = acct();
+  cmtDraft = null; renderCmtEditor();
+  document.getElementById('cmt-list').innerHTML = '<div class="empty">读取中…</div>';
+  let d;
+  try { d = await cmtApi('?account_id=' + encodeURIComponent(a)); }
+  catch (e) { d = { sets: [], can_comment: true, reason: '', err: e.message }; }
+  if (a !== acct()) return;
+  cmtSets = d.sets;
+  const w = document.getElementById('cmt-perm');
+  w.hidden = d.can_comment;
+  w.textContent = d.can_comment ? '' : d.reason + '。可以先把留言写好存起来，权限好了之后建广告时就会发。';
+  renderCmtList(d.err);
+}
+function renderCmtList(err) {
+  const list = document.getElementById('cmt-list');
+  if (err) { list.innerHTML = `<div class="empty">读不到自动留言：${esc(err)}</div>`; return; }
+  if (!cmtSets.length) { list.innerHTML = '<div class="empty">这个账户还没有存好的留言</div>'; return; }
+  list.innerHTML = cmtSets.map(s => `
+    <div class="item">
+      <div class="item-head">
+        <div><div class="item-name">${esc(s.name)}</div><div class="item-meta">${s.items.length} 条</div></div>
+        <div class="item-actions"><button class="btn" onclick="cmtEdit('${esc(s.id)}')">编辑</button>
+          <button class="btn btn-danger" onclick="cmtDelete('${esc(s.id)}')">删除</button></div>
+      </div>
+      <div style="margin-top:8px">${s.items.map((i, n) => `<div class="cmt-row"><span class="cmt-n">${n + 1}</span>
+        <div class="cmt-txt">${esc(i.text) || '（只有图片）'}</div>${i.image ? `<img class="cmt-img" src="${cmtImg(i.image)}" alt="留言图片">` : ''}</div>`).join('')}</div>
+    </div>`).join('');
+}
+function cmtEdit(id) {
+  const s = cmtSets.find(x => x.id === id);
+  cmtDraft = s ? { id: s.id, name: s.name, items: s.items.map(i => ({ ...i })) }
+               : { id: '', name: '', items: Array.from({ length: 5 }, () => ({ text: '', image: '' })) };
+  renderCmtEditor();
+  document.getElementById('cmt-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderCmtEditor() {
+  const el = document.getElementById('cmt-editor'), d = cmtDraft;
+  document.getElementById('cmt-new').hidden = !!d;
+  if (!d) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <h2 style="margin-top:14px">${d.id ? '编辑留言' : '新建一套留言'}</h2>
+    <label for="cmt-name">这套留言的名字</label>
+    <input id="cmt-name" maxlength="60" value="${esc(d.name)}" oninput="cmtDraft.name=this.value" placeholder="例如：常用 5 条">
+    <label>留言（按顺序发，最多 10 条；每条可以只有文字、只有图片或两样都有）</label>
+    ${d.items.map((i, n) => `
+      <div class="cmt-row"><span class="cmt-n">${n + 1}</span>
+        <textarea aria-label="第 ${n + 1} 条留言" maxlength="4000" placeholder="留言文字（只要图片的话可以不写）" oninput="cmtDraft.items[${n}].text=this.value">${esc(i.text)}</textarea>
+        <div class="cmt-side">
+          ${i.image ? `<img class="cmt-img" src="${cmtImg(i.image)}" alt="第 ${n + 1} 条的图片">` : ''}
+          <button class="btn" onclick="cmtPick(${n})">${i.image ? '换图片' : '加图片'}</button>
+          ${i.image ? `<button class="btn" onclick="cmtDraft.items[${n}].image='';renderCmtEditor()">拿掉图片</button>` : ''}
+          ${n ? `<button class="btn" onclick="cmtMove(${n})">往上移</button>` : ''}
+          <button class="btn" onclick="cmtDraft.items.splice(${n},1);renderCmtEditor()">删除这条</button>
+        </div></div>`).join('')}
+    <div class="row">
+      ${d.items.length < 10 ? `<button class="btn" onclick="cmtDraft.items.push({text:'',image:''});renderCmtEditor()">＋ 加一条</button>` : ''}
+      <button class="btn btn-primary" onclick="cmtSave(this)">存起来</button>
+      <button class="btn" onclick="cmtDraft=null;renderCmtEditor()">取消</button>
+    </div>`;
+}
+function cmtMove(n) { const a = cmtDraft.items; [a[n - 1], a[n]] = [a[n], a[n - 1]]; renderCmtEditor(); }
+function cmtPick(n) {
+  const inp = document.createElement('input'), item = cmtDraft.items[n];
+  inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp';
+  inp.onchange = async () => {
+    const fd = new FormData(); fd.append('file', inp.files[0]);
+    try { item.image = (await cmtApi('/image', { method: 'POST', body: fd })).id; }
+    catch (e) { alert(e.message); }
+    if (cmtDraft) renderCmtEditor();
+  };
+  inp.click();
+}
+async function cmtSave(btn) {
+  btn.disabled = true;
+  try {
+    await cmtApi('', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account_id: acct(), id: cmtDraft.id, name: cmtDraft.name, items: cmtDraft.items }) });
+    await loadCmt();
+  } catch (e) { alert(e.message); btn.disabled = false; }
+}
+async function cmtDelete(id) {
+  const s = cmtSets.find(x => x.id === id);
+  if (!s || !confirm(`删除「${s.name}」这整套留言？已经发出去的留言不会受影响。`)) return;
+  try { await cmtApi(`/set/${encodeURIComponent(id)}?account_id=${encodeURIComponent(acct())}`, { method: 'DELETE' }); }
+  catch (e) { alert(e.message); return; }
+  loadCmt();
+}
+
+const KIND_BY_HASH = { '#templates': 'template', '#keywords': 'keyword', '#audiences': 'audience', '#comments': 'comment' };
 if (KIND_BY_HASH[location.hash]) setKind(KIND_BY_HASH[location.hash]);
 loadAccounts();
 </script>
