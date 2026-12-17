@@ -2048,8 +2048,13 @@ def _schedule_start(schedule: list, account_id: str, base: str = "") -> str:
     return want.isoformat() if want else ""
 
 
+_REMOVED_TARGETING_KEYS = ("targeting_optimization",)   # removed by Meta; Advantage detailed targeting is automatic now
+
+
 def _adset_params(src: dict, name: str, daily_budget, targeting: dict, start_time: str = "") -> dict:
     """Create params for a new PAUSED ad set with the same settings as `src`."""
+    # Meta still returns fields it no longer accepts on create (error 1870197): drop them
+    targeting = {k: v for k, v in targeting.items() if k not in _REMOVED_TARGETING_KEYS}
     params = {"name": name[:400], "campaign_id": src["campaign_id"], "targeting": targeting,
               "status": "PAUSED"}
     for k in ("billing_event", "optimization_goal", "bid_strategy", "bid_amount", "destination_type",

@@ -1329,6 +1329,7 @@ class MetaClient:
             targeting: dict[str, Any] = sa_data.get("targeting", {
                 "geo_locations": {"countries": [country]},
             })
+            targeting.pop("targeting_optimization", None)   # removed by Meta (error 1870197)
             params: dict[str, Any] = {
                 "name": name,
                 "campaign_id": campaign_id,
