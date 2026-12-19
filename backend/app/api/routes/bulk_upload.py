@@ -254,7 +254,8 @@ async def account_audiences(account_id: str):
 
 
 _AUD_TYPE_RE = re.compile(r"\b(messaged?|engaged?|engagement|purchased?)\s*(\d+)\s*d\b", re.I)
-_LAA_RE = re.compile(r"^\s*lookalike\s*\([^,)]*,\s*([\d.]+)%(?:\s*to\s*([\d.]+)%)?\)\s*-\s*(.*)$", re.I)
+# The country is optional: "Lookalike (MY, 2% to 4%) - X" and "Lookalike (2% to 4%) - X" both occur
+_LAA_RE = re.compile(r"^\s*lookalike\s*\((?:[^)]*,\s*)?([\d.]+)%(?:\s*to\s*([\d.]+)%)?\)\s*-\s*(.*)$", re.I)
 
 
 def _short_audience_name(name: str) -> str:
