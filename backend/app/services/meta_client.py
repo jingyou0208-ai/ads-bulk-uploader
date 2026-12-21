@@ -1118,7 +1118,7 @@ class MetaClient:
         """Upload a video (bytes, or a file path, which is streamed from disk) with Meta's
         resumable chunked upload API, wait until Meta has processed it.
         Returns (video_id, thumbnail_hash)."""
-        import tempfile, os, requests as _req
+        import tempfile, os, time, requests as _req
         from pathlib import Path as _P
 
         if isinstance(video, (str, _P)):
@@ -1140,17 +1140,38 @@ class MetaClient:
         base_url     = f"https://graph-video.facebook.com/{api_version}/{account_id}/advideos"
         chunk_size   = 10 * 1024 * 1024  # 10 MB per chunk
 
+        def _post(what, timeout, **kw):
+            # Meta's video host now and then refuses or drops one request in a long
+            # upload (Errno 111 halfway through a 500 MB file). Re-send just that step
+            # instead of failing the whole video.
+            waits = (5, 15, 30, 60)
+            for i in range(len(waits) + 1):
+                try:
+                    r = _req.post(base_url, timeout=timeout, **kw)
+                    if r.status_code < 500:
+                        return r
+                    err = f"HTTP {r.status_code}"
+                except (_req.ConnectionError, _req.Timeout) as e:
+                    if i == len(waits):
+                        raise
+                    err = repr(e)[:200]
+                if i == len(waits):
+                    return r
+                logger.warning("Video upload %s failed (%s), retry %d/%d in %ds",
+                               what, err, i + 1, len(waits), waits[i])
+                time.sleep(waits[i])
+
         logger.info(
             "Uploading video to account %s — size=%.1f MB (chunked)",
             account_id, file_size / 1024 / 1024,
         )
 
         # ── 1. Start upload session ───────────────────────────────────────────
-        r = _req.post(base_url, data={
+        r = _post("start", 30, data={
             "upload_phase": "start",
             "file_size": file_size,
             "access_token": access_token,
-        }, timeout=30)
+        })
         r.raise_for_status()
         session = r.json()
         if "error" in session:
@@ -1164,14 +1185,13 @@ class MetaClient:
         # ── 2. Transfer chunks ────────────────────────────────────────────────
         while start_offset < file_size:
             chunk = _read(start_offset, end_offset)
-            r = _req.post(base_url, data={
+            r = _post(f"chunk {start_offset}", 120, data={
                 "upload_phase":      "transfer",
                 "upload_session_id": upload_session_id,
                 "start_offset":      start_offset,
                 "end_offset":        end_offset,
                 "access_token":      access_token,
-            }, files={"video_file_chunk": ("chunk", chunk, "application/octet-stream")},
-               timeout=120)
+            }, files={"video_file_chunk": ("chunk", chunk, "application/octet-stream")})
             r.raise_for_status()
             offsets = r.json()
             if "error" in offsets:
@@ -1184,11 +1204,11 @@ class MetaClient:
             end_offset   = int(offsets["end_offset"])
 
         # ── 3. Finish upload ──────────────────────────────────────────────────
-        r = _req.post(base_url, data={
+        r = _post("finish", 60, data={
             "upload_phase":      "finish",
             "upload_session_id": upload_session_id,
             "access_token":      access_token,
-        }, timeout=60)
+        })
         r.raise_for_status()
         finish = r.json()
         if "error" in finish:
